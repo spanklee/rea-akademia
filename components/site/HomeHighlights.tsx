@@ -1,9 +1,11 @@
 import { AppLink } from "@/components/ui/AppLink";
+import { Reveal } from "@/components/ui/Reveal";
 import { Illustration } from "@/components/ui/Illustration";
 import { ACADEMY } from "@/data/academy";
 import { COURSES } from "@/data/courses";
 import { EXAM_PACKAGES, MOCK_EXAMS } from "@/data/exams";
 import { formatMoney } from "@/lib/format";
+import { priceRange } from "@/lib/catalog";
 import { href, type Route } from "@/lib/paths";
 import type { IllustrationName } from "@/types";
 
@@ -19,7 +21,7 @@ const confirmed = COURSES.filter((c) => c.status === "потвърден").lengt
 const HIGHLIGHTS: { title: string; value: string; text: string; route: Route; hash?: string; ill: IllustrationName; tone: string }[] = [
   {
     title: "НВО за 7 клас",
-    value: `${formatMoney(nvo?.price ?? null)} / месец`,
+    value: `${formatMoney(nvo ? (priceRange(nvo)?.min ?? null) : null)} / месец`,
     text: `${nvo?.groups.length ?? 0} групи в неделя · ${nvo?.period ?? ""}`,
     route: "/kursove",
     ill: "angle",
@@ -56,7 +58,7 @@ const ENTRIES: { route: Route; title: string; text: string; ill: IllustrationNam
 export function HomeHighlights() {
   return (
     <>
-      <section aria-labelledby="akcenti-title" className="bg-white py-16 sm:py-20">
+      <section aria-labelledby="akcenti-title" className="bg-card py-16 sm:py-20">
         <div className="mx-auto max-w-[1240px] px-4 sm:px-6">
           <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
             <div className="max-w-2xl">
@@ -70,11 +72,11 @@ export function HomeHighlights() {
             </div>
           </div>
           <div className="grid gap-5 md:grid-cols-3">
-            {HIGHLIGHTS.map((h) => (
+            {HIGHLIGHTS.map((h, i) => (
+              <Reveal key={h.title} delay={i * 0.06}>
               <AppLink
-                key={h.title}
                 href={href(h.route, { hash: h.hash })}
-                className={`group flex flex-col justify-between overflow-hidden rounded-3xl ${h.tone} p-6 ring-1 ring-ink/8 transition-shadow hover:shadow-lift`}
+                className={`group flex h-full flex-col justify-between overflow-hidden rounded-3xl ${h.tone} p-6 ring-1 ring-ink/8 transition-shadow hover:shadow-lift`}
               >
                 <div className="flex items-start justify-between gap-4">
                   <div>
@@ -86,6 +88,7 @@ export function HomeHighlights() {
                 <p className="mt-4 text-[15px] text-ink-3">{h.text}</p>
                 <span className="mt-4 text-sm font-bold text-violet-deep group-hover:underline">Виж повече →</span>
               </AppLink>
+              </Reveal>
             ))}
           </div>
         </div>
@@ -97,11 +100,11 @@ export function HomeHighlights() {
             Бързи входове
           </h2>
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {ENTRIES.map((e) => (
-              <li key={e.route}>
+            {ENTRIES.map((e, i) => (
+              <Reveal as="li" key={e.route} delay={(i % 3) * 0.05}>
                 <AppLink
                   href={href(e.route, { hash: e.hash })}
-                  className="group flex h-full items-center gap-5 rounded-3xl bg-white p-5 shadow-soft ring-1 ring-ink/8 transition-shadow hover:shadow-lift hover:ring-violet/30"
+                  className="group flex h-full items-center gap-5 rounded-3xl bg-card p-5 shadow-soft ring-1 ring-ink/8 transition-shadow hover:shadow-lift hover:ring-violet/30"
                 >
                   <span className="grid size-20 shrink-0 place-items-center rounded-2xl bg-lilac">
                     <Illustration name={e.ill} className="h-14 w-auto" />
@@ -111,13 +114,13 @@ export function HomeHighlights() {
                     <span className="mt-1 block text-[15px] leading-snug text-ink-3">{e.text}</span>
                   </span>
                 </AppLink>
-              </li>
+              </Reveal>
             ))}
           </ul>
         </div>
       </section>
 
-      <section aria-labelledby="stapki-title" className="bg-ink py-14 text-white">
+      <section aria-labelledby="stapki-title" className="bg-night py-14 text-white">
         <div className="mx-auto grid max-w-[1240px] items-center gap-8 px-4 sm:px-6 lg:grid-cols-[1fr_auto]">
           <div>
             <h2 id="stapki-title" className="text-[clamp(1.5rem,2.8vw,2.1rem)] font-bold leading-tight">
@@ -125,14 +128,14 @@ export function HomeHighlights() {
             </h2>
             <ol className="mt-5 grid gap-3 sm:grid-cols-3">
               {["Код на курса и данни за контакт", "Банков превод или плащане с карта", "Заявление, декларация и платежно"].map((t, i) => (
-                <li key={t} className="flex items-center gap-3 rounded-2xl bg-ink-2 p-4">
-                  <span className="num grid size-9 shrink-0 place-items-center rounded-xl bg-lime font-bold text-ink">{i + 1}</span>
+                <li key={t} className="flex items-center gap-3 rounded-2xl bg-night-2 p-4">
+                  <span className="num grid size-9 shrink-0 place-items-center rounded-xl bg-lime font-bold text-on-lime">{i + 1}</span>
                   <span className="text-[15px] text-white">{t}</span>
                 </li>
               ))}
             </ol>
           </div>
-          <AppLink href={href("/zapisvane")} className="inline-flex min-h-13 items-center justify-center rounded-full bg-lime px-8 text-base font-bold text-ink hover:bg-[#a9c84e]">
+          <AppLink href={href("/zapisvane")} className="inline-flex min-h-13 items-center justify-center rounded-full bg-lime px-8 text-base font-bold text-on-lime hover:bg-[#a9c84e]">
             Започни записване
           </AppLink>
         </div>

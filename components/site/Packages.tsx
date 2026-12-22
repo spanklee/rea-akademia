@@ -7,9 +7,10 @@ import { COURSES } from "@/data/courses";
 import { EXAM_PACKAGES } from "@/data/exams";
 import { cn, formatMoney } from "@/lib/format";
 import { href } from "@/lib/paths";
+import { priceRange } from "@/lib/catalog";
 import { Section } from "./Section";
 
-const single = EXAM_PACKAGES[0]?.price ?? 30;
+const single = EXAM_PACKAGES[0]?.price ?? 1;
 const group7 = COURSES.find((c) => c.id === "math-7-nvo-group");
 const indiv = COURSES.find((c) => c.id === "math-7-individual");
 const summer = COURSES.find((c) => c.id === "math-summer-group");
@@ -18,23 +19,23 @@ type Cell = string | boolean;
 const PLANS: { name: string; price: string; unit: string; accent: string; rows: Cell[] }[] = [
   {
     name: "Групов курс",
-    price: formatMoney(group7?.price ?? null),
+    price: formatMoney(group7 ? (priceRange(group7)?.min ?? null) : null),
     unit: "на месец · 7 клас",
-    accent: "bg-violet text-white",
+    accent: "bg-violet text-on-violet",
     rows: ["4 учебни часа × 4 пъти месечно", true, "Фиксиран — неделя", "До 7-мо число на месеца", "Системна подготовка за НВО"],
   },
   {
     name: "Индивидуални уроци",
-    price: formatMoney(indiv?.price ?? null),
+    price: formatMoney(indiv ? (priceRange(indiv)?.min ?? null) : null),
     unit: "на урок · 45 мин",
-    accent: "bg-lime text-ink",
+    accent: "bg-lime text-on-lime",
     rows: ["По договаряне", false, "Гъвкав — по договаряне", "Преди урока", "Наваксване и конкретни теми"],
   },
   {
     name: "Летен курс",
-    price: `от ${formatMoney(Math.min(...Object.values(summer?.priceByGrade ?? { 6: 380 })))}`,
+    price: `от ${formatMoney(summer ? (priceRange(summer)?.min ?? null) : null)}`,
     unit: "на месец · 2, 3, 6 клас",
-    accent: "bg-mint text-ink",
+    accent: "bg-mint text-on-lime",
     rows: ["2–3 занятия седмично × 3 уч. часа", true, "Фиксиран — юли или август", "Авансово", "Състезания и въвеждане за изпит"],
   },
 ];
@@ -54,7 +55,7 @@ export function Packages() {
       lead={`Всички цени са в евро и се плащат по банков път към ${ACADEMY.company}.`}
     >
       {/* Сравнителна таблица */}
-      <div className="overflow-x-auto rounded-3xl bg-white shadow-soft ring-1 ring-ink/5">
+      <div className="overflow-x-auto rounded-3xl bg-card shadow-soft ring-1 ring-ink/5">
         <table className="w-full min-w-[720px] border-collapse text-left">
           <caption className="sr-only">Сравнение на форматите на обучение</caption>
           <thead>
@@ -105,7 +106,7 @@ export function Packages() {
       </div>
 
       {/* Калкулатор за пакети пробни изпити */}
-      <div className="mt-10 grid gap-6 rounded-3xl bg-ink p-6 text-white shadow-lift sm:p-8 lg:grid-cols-[1.2fr_1fr]">
+      <div className="mt-10 grid gap-6 rounded-3xl bg-night p-6 text-white shadow-lift sm:p-8 lg:grid-cols-[1.2fr_1fr]">
         <div>
           <h3 className="text-xl font-bold">Пакет пробни изпити</h3>
           <p className="mt-2 max-w-md text-on-dark-muted">Изберете брой изпити — колкото повече, толкова по-ниска цена на изпит.</p>
@@ -118,7 +119,7 @@ export function Packages() {
                 onClick={() => setCount(p.count)}
                 className={cn(
                   "num min-h-12 rounded-2xl text-lg font-bold transition-colors",
-                  count === p.count ? "bg-lime text-ink" : "bg-ink-2 text-white hover:bg-ink-3",
+                  count === p.count ? "bg-lime text-on-lime" : "bg-night-2 text-white hover:bg-night-3",
                 )}
               >
                 {p.count}
@@ -129,7 +130,7 @@ export function Packages() {
             {EXAM_PACKAGES.map((p) => (
               <div key={p.count} className="flex items-center gap-3 text-sm">
                 <span className="num w-16 text-on-dark-muted">{p.count} изп.</span>
-                <div className="h-2.5 flex-1 rounded-full bg-ink-2">
+                <div className="h-2.5 flex-1 rounded-full bg-night-2">
                   <motion.div
                     className={cn("h-full rounded-full", p.count === count ? "bg-lime" : "bg-lavender")}
                     initial={false}
@@ -142,7 +143,7 @@ export function Packages() {
             <p className="pt-1 text-xs text-on-dark-muted">Цена на един изпит в пакета</p>
           </div>
         </div>
-        <div className="flex flex-col justify-between rounded-2xl bg-ink-2 p-6 ring-1 ring-white/10">
+        <div className="flex flex-col justify-between rounded-2xl bg-night-2 p-6 ring-1 ring-white/10">
           <div>
             <p className="text-sm text-on-dark-muted">Обща сума</p>
             <motion.p key={pkg.price} initial={{ y: 6, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="num text-5xl font-bold">
@@ -161,7 +162,7 @@ export function Packages() {
               </div>
             </dl>
           </div>
-          <a href={href("/zapisvane", { query: { pack: count } })} className="mt-6 inline-flex min-h-12 items-center justify-center rounded-full bg-lime font-semibold text-ink hover:bg-[#a9c84e]">
+          <a href={href("/zapisvane", { query: { pack: count } })} className="mt-6 inline-flex min-h-12 items-center justify-center rounded-full bg-lime font-semibold text-on-lime hover:bg-[#a9c84e]">
             Запиши се за пакет
           </a>
         </div>

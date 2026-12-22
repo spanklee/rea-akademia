@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Illustration } from "@/components/ui/Illustration";
 import { COURSES } from "@/data/courses";
+import { codeVariants, normalize, priceRange, pricesByGrade } from "@/lib/catalog";
 import { cn, formatMoney } from "@/lib/format";
 import type { Course, CourseFormat, Grade, Subject } from "@/types";
 import { openNotify, Section, startEnrollment } from "./Section";
@@ -23,7 +24,7 @@ function Chip({ active, onClick, children, label }: { active: boolean; onClick: 
       onClick={onClick}
       className={cn(
         "min-h-10 rounded-full px-4 text-sm font-semibold transition-colors",
-        active ? "bg-violet text-white shadow-soft" : "bg-white text-ink ring-1 ring-ink/10 hover:ring-violet/40 hover:text-violet",
+        active ? "bg-violet text-on-violet shadow-soft" : "bg-card text-ink ring-1 ring-ink/10 hover:ring-violet/40 hover:text-violet",
       )}
     >
       {children}
@@ -31,13 +32,38 @@ function Chip({ active, onClick, children, label }: { active: boolean; onClick: 
   );
 }
 
+/** Търсене по ключови думи (всички думи трябва да присъстват) или по код на курс/група. */
+function matchesQuery(c: Course, raw: string): boolean {
+  const q = raw.trim().toLowerCase();
+  if (!q) return true;
+  const codes = [...c.codes, ...c.groups.map((g) => g.code)].map(normalize);
+  const variants = codeVariants(raw);
+  if (codes.some((code) => variants.some((v) => v && code.includes(v)))) return true;
+  const text = [
+    c.title,
+    c.summary,
+    c.subject,
+    c.format,
+    c.season,
+    c.season === "лято" ? "летни летен лято" : "",
+    c.period ?? "",
+    ...c.grades.map((g) => `${g} клас`),
+    ...c.groups.flatMap((g) => [g.label, g.teacher ?? "", ...g.sessions.map((s) => s.day)]),
+    ...c.notes,
+  ]
+    .join(" ")
+    .toLowerCase();
+  return q.split(/\s+/).every((word) => text.includes(word));
+}
+
 function priceLine(c: Course) {
-  if (c.price == null) return "График и такса — до 30 септември";
-  if (c.priceByGrade) {
-    const parts = Object.entries(c.priceByGrade).map(([g, p]) => `${g} кл. ${formatMoney(p ?? null)}`);
-    return `${parts.join(" · ")} / месец`;
+  const range = priceRange(c);
+  if (!range) return "График и такса — до 30 септември";
+  if (range.min !== range.max) {
+    const parts = pricesByGrade(c).map(({ grade, price }) => `${grade} кл. ${formatMoney(price)}`);
+    return parts.length ? `${parts.join(" · ")} / ${c.priceUnit}` : `${formatMoney(range.min)}–${formatMoney(range.max)} / ${c.priceUnit}`;
   }
-  return `${formatMoney(c.price)} / ${c.priceUnit}`;
+  return `${formatMoney(range.min)} / ${c.priceUnit}`;
 }
 
 function CourseCard({ c }: { c: Course }) {
@@ -50,7 +76,7 @@ function CourseCard({ c }: { c: Course }) {
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.97 }}
       transition={{ duration: 0.3 }}
-      className="group flex flex-col overflow-hidden rounded-3xl bg-white shadow-soft ring-1 ring-ink/5 transition-shadow hover:shadow-lift"
+      className="group flex flex-col overflow-hidden rounded-3xl bg-card shadow-soft ring-1 ring-ink/5 transition-shadow hover:shadow-lift"
     >
       <div className={cn("relative flex h-44 items-center justify-center overflow-hidden", c.season === "лято" ? "bg-lime-soft" : c.subject === "Български език" ? "bg-mint-soft" : "bg-lilac")}>
         <Illustration name={c.illustration} className="h-36 w-auto transition-transform duration-500 group-hover:scale-105 group-hover:-rotate-2" />
@@ -143,6 +169,7 @@ export function Courses() {
   const [grade, setGrade] = useState<Grade | null>(null);
   const [format, setFormat] = useState<FormatFilter>("всички");
   const [summer, setSummer] = useState(false);
+  const [query, setQuery] = useState("");
 
   // Връзка /kursove#leto (от футъра и началната страница) включва филтъра „Летни курсове“.
   useEffect(() => {
@@ -159,9 +186,10 @@ export function Courses() {
           (subject === "всички" || c.subject === subject) &&
           (grade == null || c.grades.includes(grade)) &&
           (format === "всички" || c.format === format) &&
-          (!summer || c.season === "лято"),
+          (!summer || c.season === "лято") &&
+          matchesQuery(c, query),
       ),
-    [subject, grade, format, summer],
+    [subject, grade, format, summer, query],
   );
 
   const reset = () => {
@@ -169,6 +197,7 @@ export function Courses() {
     setGrade(null);
     setFormat("всички");
     setSummer(false);
+    setQuery("");
   };
 
   return (
@@ -177,7 +206,34 @@ export function Courses() {
       title="Активни курсове"
       lead="Математика и български език — от подготовка за състезания във 2 клас до НВО в 7 клас. Изберете клас и формат."
     >
-      <div className="mb-8 flex flex-col gap-4 rounded-3xl bg-white p-4 shadow-soft ring-1 ring-ink/5 sm:p-5" role="group" aria-label="Филтри на курсовете">
+      <div className="mb-8 flex flex-col gap-4 rounded-3xl bg-card p-4 shadow-soft ring-1 ring-ink/8 sm:p-5" role="group" aria-label="Филтри на курсовете">
+        <div className="relative">
+          <label htmlFor="course-search" className="sr-only">
+            Търсене по ключова дума или код
+          </label>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-3" aria-hidden>
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-3.5-3.5" />
+          </svg>
+          <input
+            id="course-search"
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Търси по ключова дума или код — напр. НВО, лято, 01-07, Г1-02-Л"
+            className="min-h-12 w-full rounded-2xl bg-paper pl-11 pr-24 text-[16px] text-ink ring-1 ring-ink/12 placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-violet"
+            autoComplete="off"
+          />
+          {query && (
+            <button
+              type="button"
+              onClick={() => setQuery("")}
+              className="absolute right-2 top-1/2 min-h-9 -translate-y-1/2 rounded-full px-3 text-sm font-semibold text-violet-deep hover:bg-lilac"
+            >
+              Изчисти
+            </button>
+          )}
+        </div>
         <div className="flex flex-wrap items-center gap-2">
           <span className="mr-1 w-full text-sm font-semibold text-muted sm:w-20">Предмет</span>
           {(["всички", "Математика", "Български език"] as SubjectFilter[]).map((s) => (
@@ -213,6 +269,7 @@ export function Courses() {
 
       <p className="mb-4 text-sm text-muted" aria-live="polite">
         {list.length === 1 ? "1 курс" : `${list.length} курса`} отговарят на филтрите
+        {query.trim() && <> · търсене: „{query.trim()}“</>}
       </p>
 
       <LayoutGroup>
@@ -226,7 +283,7 @@ export function Courses() {
       </LayoutGroup>
 
       {list.length === 0 && (
-        <div className="rounded-3xl bg-white p-10 text-center shadow-soft">
+        <div className="rounded-3xl bg-card p-10 text-center shadow-soft">
           <p className="font-semibold">Няма курс с тази комбинация.</p>
           <Button variant="ghost" className="mt-3" onClick={reset}>
             Изчисти филтрите

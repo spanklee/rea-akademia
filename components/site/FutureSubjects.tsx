@@ -114,7 +114,7 @@ export function FutureSubjects() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.15 }}
               transition={{ delay: i * 0.07, duration: 0.5 }}
-              className="flex flex-col rounded-3xl bg-white p-6 shadow-soft ring-1 ring-ink/5"
+              className="flex flex-col rounded-3xl bg-card p-6 shadow-soft ring-1 ring-ink/5"
             >
               <div className="mb-4 flex h-28 items-center">
                 <Illustration name={s.illustration} className="h-24 w-auto opacity-90" />

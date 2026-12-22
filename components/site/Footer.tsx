@@ -1,5 +1,6 @@
 import { AppLink } from "@/components/ui/AppLink";
 import { Illustration, Logo } from "@/components/ui/Illustration";
+import { ModeSwitcher } from "@/components/ui/ModeSwitcher";
 import { ACADEMY } from "@/data/academy";
 import { href, type Route } from "@/lib/paths";
 
@@ -17,7 +18,7 @@ export function Footer() {
           <div>
             <Logo />
             <p className="mt-4 max-w-xs text-[15px] leading-relaxed text-ink-3">{ACADEMY.tagline}</p>
-            <AppLink href={href("/portal")} className="mt-5 inline-flex min-h-11 items-center rounded-full bg-white px-5 font-semibold text-violet-deep shadow-soft ring-1 ring-violet/20">
+            <AppLink href={href("/portal")} className="mt-5 inline-flex min-h-11 items-center rounded-full bg-card px-5 font-semibold text-violet-deep shadow-soft ring-1 ring-violet/20">
               Вход в „Дневник“
             </AppLink>
           </div>
@@ -38,8 +39,9 @@ export function Footer() {
         </div>
         <div className="flex flex-wrap items-center justify-between gap-4 py-8 text-sm text-ink-3">
           <p>
-            © {new Date().getFullYear()} {ACADEMY.company} · {ACADEMY.address.city}, {ACADEMY.address.district} · {ACADEMY.email}
+            © <span suppressHydrationWarning>{new Date().getFullYear()}</span> {ACADEMY.company} · {ACADEMY.address.city}, {ACADEMY.address.district} · {ACADEMY.email}
           </p>
+          <ModeSwitcher />
           <a href="#top" className="inline-flex items-center gap-2 font-semibold text-violet-deep">
             Нагоре
             <Illustration name="arrow-up" className="size-10" />

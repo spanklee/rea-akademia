@@ -19,6 +19,8 @@ export interface CourseGroup {
   label: string;
   teacher?: string;
   sessions: Session[];
+  /** Такса за тази група, когато се различава от таксата на курса (напр. летните групи по клас). */
+  price?: number;
 }
 
 export interface Course {
@@ -34,10 +36,9 @@ export interface Course {
   groups: CourseGroup[];
   period?: string;
   lessonMinutes: number;
-  /** Цена в евро; null = предстои обявяване. */
+  /** Базова такса във валутата от ACADEMY.currency; null = предстои обявяване. Групите могат да я заменят с group.price. */
   price: number | null;
   priceUnit: "месец" | "урок" | "изпит";
-  priceByGrade?: Partial<Record<Grade, number>>;
   notes: string[];
   registrationWindow: string;
   illustration: IllustrationName;
@@ -160,11 +161,20 @@ export interface PublicReview {
 
 export type Role = "student" | "parent" | "teacher" | "admin";
 
+export type AccountStatus = "активен" | "чака одобрение" | "отказан";
+
 export interface PortalUser {
   id: string;
   name: string;
   email: string;
   role: Role;
+  /** Липсва при вградените демо профили (те са активни). */
+  status?: AccountStatus;
+  /** true за акаунти, създадени чрез формата „Регистрация“ (пазят се в localStorage). */
+  registered?: boolean;
+  createdAt?: string;
+  /** Предмет на преподавателя (при регистрация като учител). */
+  subject?: Subject;
   /** За ученик — собственото id; за родител — id на детето. */
   studentId?: string;
   groupIds?: string[];

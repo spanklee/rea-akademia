@@ -1,7 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
-import { StoreProvider } from "@/lib/store";
+import { Providers } from "@/components/Providers";
+import { MODE_BOOT_SCRIPT } from "@/lib/mode";
 import { asset } from "@/lib/paths";
 
 export const metadata: Metadata = {
@@ -17,13 +18,18 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#f7fbf8",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f7fbf8" },
+    { media: "(prefers-color-scheme: dark)", color: "#12142a" },
+  ],
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="bg">
+    <html lang="bg" suppressHydrationWarning>
       <head>
+        {/* Прилага запазения визуален режим преди първото рисуване (без премигване). */}
+        <script dangerouslySetInnerHTML={{ __html: MODE_BOOT_SCRIPT }} />
         <link rel="icon" href={asset("brand/logo-mark.svg")} type="image/svg+xml" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
@@ -33,7 +39,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         />
       </head>
       <body className="min-h-dvh antialiased">
-        <StoreProvider>{children}</StoreProvider>
+        <Providers>{children}</Providers>
       </body>
     </html>
   );

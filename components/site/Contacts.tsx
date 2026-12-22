@@ -47,7 +47,7 @@ function MapCard() {
           <circle cy="-34" r="7" fill="#b9d660" />
         </g>
       </svg>
-      <div className="absolute bottom-4 left-4 right-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-white p-3 shadow-soft backdrop-blur">
+      <div className="absolute bottom-4 left-4 right-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-card p-3 shadow-soft backdrop-blur">
         <span className="text-sm font-semibold">
           {a.district}, {a.street}
         </span>
@@ -85,7 +85,7 @@ function ConsultationForm() {
 
   if (sent)
     return (
-      <div className="rounded-3xl bg-white p-6 shadow-soft">
+      <div className="rounded-3xl bg-card p-6 shadow-soft">
         <p className="text-lg font-bold">Благодарим! Ще ви се обадим.</p>
         <p className="mt-2 text-muted">Обаждаме се в работно време: {ACADEMY.hours}</p>
         <Button variant="ghost" className="mt-3" onClick={() => setSent(false)}>
@@ -95,7 +95,7 @@ function ConsultationForm() {
     );
 
   return (
-    <form id="konsultacia" onSubmit={submit} noValidate className="scroll-mt-28 space-y-4 rounded-3xl bg-white p-6 shadow-soft ring-1 ring-ink/5">
+    <form id="konsultacia" onSubmit={submit} noValidate className="scroll-mt-28 space-y-4 rounded-3xl bg-card p-6 shadow-soft ring-1 ring-ink/5">
       <div>
         <h3 className="text-lg font-bold">Безплатна консултация</h3>
         <p className="text-sm text-muted">20 минути разговор: ниво на ученика, подходящ курс и план до изпита.</p>

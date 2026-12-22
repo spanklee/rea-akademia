@@ -1,10 +1,13 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Field, Input, Select, Textarea } from "@/components/ui/Field";
+import { TabPills } from "@/components/ui/TabPills";
+import { REVIEW_TEMPLATES } from "@/data/curriculum";
+import { TopicOverview } from "./TopicOverview";
 import { cn, formatDate, todayLocal, uid } from "@/lib/format";
 import { useStore } from "@/lib/store";
 import type { AttendanceMark, GradeRecord, PortalUser } from "@/types";
@@ -27,9 +30,18 @@ export function TeacherView({ user }: { user: PortalUser }) {
   const [date, setDate] = useState(todayLocal());
   const [marks, setMarks] = useState<Record<string, AttendanceMark>>({});
 
+  // Таймерът на съобщението се рестартира при нов toast и се изчиства при unmount.
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+  }, []);
   function flash(msg: string) {
+    if (toastTimer.current) clearTimeout(toastTimer.current);
     setToast(msg);
-    setTimeout(() => setToast(null), 2600);
+    toastTimer.current = setTimeout(() => {
+      setToast(null);
+      toastTimer.current = null;
+    }, 2600);
   }
 
   function stat(studentId: string) {
@@ -73,15 +85,32 @@ export function TeacherView({ user }: { user: PortalUser }) {
     return p.attendance.find((a) => a.studentId === studentId && a.groupId === groupId && a.date === date)?.mark;
   }
 
+  // Рецензия: контролирани полета, за да могат шаблоните да ги допълват.
+  const [noteStudent, setNoteStudent] = useState("");
+  const [review, setReview] = useState("");
+  const [recommendation, setRecommendation] = useState("");
+
+  /** Добавя/премахва изречението на шаблона в съответното поле. */
+  function toggleTemplate(t: (typeof REVIEW_TEMPLATES)[number]) {
+    const on = review.includes(t.review);
+    const edit = (text: string, part: string | undefined) => {
+      if (!part) return text;
+      if (on) return text.replace(part, "").replace(/\s{2,}/g, " ").trim();
+      return text.includes(part) ? text : `${text.trim()} ${part}`.trim();
+    };
+    setReview((r) => edit(r, t.review));
+    setRecommendation((r) => edit(r, t.recommendation));
+  }
+
   function submitNote(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const fd = new FormData(e.currentTarget);
-    const studentId = String(fd.get("student"));
-    const review = String(fd.get("review") ?? "").trim();
-    const recommendation = String(fd.get("recommendation") ?? "").trim();
-    if (!studentId || review.length < 10 || recommendation.length < 10) return flash("Попълнете рецензия и напътствие (поне 10 знака).");
-    dispatch({ type: "note", note: { id: uid("n"), studentId, groupId, date: todayLocal(), teacher: user.name, review, recommendation } });
-    e.currentTarget.reset();
+    const rv = review.trim();
+    const rc = recommendation.trim();
+    if (!noteStudent || rv.length < 10 || rc.length < 10) return flash("Изберете ученик и попълнете рецензия и напътствие (поне 10 знака).");
+    dispatch({ type: "note", note: { id: uid("n"), studentId: noteStudent, groupId, date: todayLocal(), teacher: user.name, review: rv, recommendation: rc } });
+    setNoteStudent("");
+    setReview("");
+    setRecommendation("");
     flash("Рецензията е публикувана в профила на ученика.");
   }
 
@@ -91,6 +120,16 @@ export function TeacherView({ user }: { user: PortalUser }) {
   ]
     .sort((a, b) => b.date.localeCompare(a.date))
     .slice(0, 6);
+
+  if (groups.length === 0) {
+    return (
+      <div className="mx-auto max-w-2xl rounded-3xl bg-card p-8 shadow-soft ring-1 ring-ink/8">
+        <p className="text-sm font-semibold text-ink-3">Преподавател{user.subject ? ` · ${user.subject}` : ""}</p>
+        <h1 className="mt-1 text-3xl font-bold">{user.name}</h1>
+        <p className="mt-3 text-[17px] text-ink-3">Все още нямате зачислени групи. Администраторът ще ви ги добави от раздел „Акаунти“.</p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -106,7 +145,7 @@ export function TeacherView({ user }: { user: PortalUser }) {
               role="tab"
               aria-selected={g.id === groupId}
               onClick={() => setGroupId(g.id)}
-              className={cn("min-h-11 rounded-2xl px-4 text-left text-sm font-semibold", g.id === groupId ? "bg-violet text-white shadow-soft" : "bg-white text-ink ring-1 ring-ink/10 hover:ring-violet/40")}
+              className={cn("min-h-11 rounded-2xl px-4 text-left text-sm font-semibold", g.id === groupId ? "bg-violet text-on-violet shadow-soft" : "bg-card text-ink ring-1 ring-ink/10 hover:ring-violet/40")}
             >
               {g.name}
               <span className={cn("num ml-2 text-xs", g.id === groupId ? "text-on-violet-muted" : "text-muted")}>{g.courseCode}</span>
@@ -174,16 +213,12 @@ export function TeacherView({ user }: { user: PortalUser }) {
         </PortalCard>
       </div>
 
+      <TopicOverview grades={p.grades.filter((g) => g.groupId === groupId)} roster={roster} />
+
       <PortalCard
         title="Нанасяне"
         action={
-          <div role="tablist" className="inline-flex rounded-full bg-lilac p-1">
-            {(["оценка", "присъствие", "рецензия"] as Tab[]).map((t) => (
-              <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={cn("min-h-9 rounded-full px-4 text-sm font-semibold capitalize", tab === t ? "bg-white text-violet shadow-soft" : "text-ink-3")}>
-                {t}
-              </button>
-            ))}
-          </div>
+          <TabPills label="Вид запис" size="sm" value={tab} onChange={setTab} items={(["оценка", "присъствие", "рецензия"] as Tab[]).map((t) => ({ id: t, label: <span className="capitalize">{t}</span> }))} />
         }
       >
         {tab === "оценка" && (
@@ -221,7 +256,7 @@ export function TeacherView({ user }: { user: PortalUser }) {
                 {[2, 3, 4, 5, 6].map((v) => (
                   <label key={v} className="cursor-pointer">
                     <input type="radio" name="value" value={v} defaultChecked={v === 5} className="peer sr-only" />
-                    <span className="num grid size-12 place-items-center rounded-2xl bg-paper text-lg font-bold text-muted ring-1 ring-ink/10 peer-checked:bg-violet peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-violet">
+                    <span className="num grid size-12 place-items-center rounded-2xl bg-paper text-lg font-bold text-muted ring-1 ring-ink/10 peer-checked:bg-violet peer-checked:text-on-violet peer-focus-visible:ring-2 peer-focus-visible:ring-violet">
                       {v}
                     </span>
                   </label>
@@ -259,7 +294,7 @@ export function TeacherView({ user }: { user: PortalUser }) {
                           role="radio"
                           aria-checked={cur === m}
                           onClick={() => setMarks((x) => ({ ...x, [s.id]: m }))}
-                          className={cn("min-h-9 rounded-full px-3 text-xs font-semibold capitalize ring-1", cur === m ? cn(MARK_TONE[m], "ring-transparent") : "bg-white text-muted ring-ink/10 hover:ring-violet/40")}
+                          className={cn("min-h-9 rounded-full px-3 text-xs font-semibold capitalize ring-1", cur === m ? cn(MARK_TONE[m], "ring-transparent") : "bg-card text-muted ring-ink/10 hover:ring-violet/40")}
                         >
                           {m}
                         </button>
@@ -279,7 +314,7 @@ export function TeacherView({ user }: { user: PortalUser }) {
           <form onSubmit={submitNote} className="grid gap-4 md:grid-cols-2" noValidate>
             <div className="md:col-span-2 md:max-w-sm">
               <Field label="Ученик" htmlFor="t-nstudent">
-                <Select id="t-nstudent" name="student" defaultValue="">
+                <Select id="t-nstudent" name="student" value={noteStudent} onChange={(e) => setNoteStudent(e.target.value)}>
                   <option value="">Изберете…</option>
                   {roster.map((s) => (
                     <option key={s.id} value={s.id}>
@@ -289,11 +324,39 @@ export function TeacherView({ user }: { user: PortalUser }) {
                 </Select>
               </Field>
             </div>
+            <fieldset className="md:col-span-2">
+              <legend className="mb-2 text-sm font-semibold text-ink">Бързи шаблони</legend>
+              <div className="flex flex-wrap gap-2">
+                {REVIEW_TEMPLATES.map((t) => {
+                  const on = review.includes(t.review);
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => toggleTemplate(t)}
+                      className={cn(
+                        "inline-flex min-h-10 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold ring-1 transition-[background-color,transform] active:scale-[.97]",
+                        on
+                          ? t.tone === "plus"
+                            ? "bg-[#e3f2e9] text-[#24603c] ring-[#24603c]/40"
+                            : "bg-[#fbecc4] text-[#5c4306] ring-[#5c4306]/30"
+                          : "bg-paper text-ink ring-ink/12 hover:ring-violet/40",
+                      )}
+                    >
+                      <span aria-hidden>{on ? "✓" : t.tone === "plus" ? "+" : "!"}</span>
+                      {t.label}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="mt-1.5 text-sm text-ink-3">Шаблонът добавя изречение в рецензията (и напътствие, ако има). Повторен клик го премахва.</p>
+            </fieldset>
             <Field label="Рецензия" htmlFor="t-review" hint="Какво се получава добре и къде има пропуски.">
-              <Textarea id="t-review" name="review" rows={4} />
+              <Textarea id="t-review" name="review" rows={4} value={review} onChange={(e) => setReview(e.target.value)} />
             </Field>
             <Field label="Препоръка / напътствие" htmlFor="t-rec" hint="Конкретна задача до следващото занятие.">
-              <Textarea id="t-rec" name="recommendation" rows={4} />
+              <Textarea id="t-rec" name="recommendation" rows={4} value={recommendation} onChange={(e) => setRecommendation(e.target.value)} />
             </Field>
             <div className="md:col-span-2">
               <Button type="submit">Публикувай в профила</Button>
@@ -304,7 +367,7 @@ export function TeacherView({ user }: { user: PortalUser }) {
 
       <AnimatePresence>
         {toast && (
-          <motion.div role="status" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 20 }} className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full bg-ink px-5 py-3 text-sm font-semibold text-white shadow-lift">
+          <motion.div role="status" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 20 }} className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full bg-night px-5 py-3 text-sm font-semibold text-white shadow-lift">
             {toast}
           </motion.div>
         )}

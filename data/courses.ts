@@ -1,6 +1,8 @@
 import type { Course } from "@/types";
 
-// Курсове. Записите със status „потвърден“ са взети от официалния материал на академията.
+// Курсове — само данни. Търсенето по код, цените и сумите за плащане се изчисляват
+// единствено в lib/catalog.ts (използва се от сайта, записването и /api/checkout).
+// Записите със status „потвърден“ са взети от официалния материал на академията.
 // Записите „очаква потвърждение“ показват направлението, но график и такса предстоят —
 // за тях сайтът предлага „Уведоми ме“ вместо записване.
 
@@ -103,6 +105,7 @@ export const COURSES: Course[] = [
     groups: [
       {
         code: "Г1-02-Л",
+        price: 400,
         label: "2 клас · Група 1",
         teacher: "г-н Тодор Иванов",
         sessions: [
@@ -112,6 +115,7 @@ export const COURSES: Course[] = [
       },
       {
         code: "Г2-02-Л",
+        price: 400,
         label: "2 клас · Група 2",
         teacher: "г-н Тодор Иванов",
         sessions: [
@@ -121,6 +125,7 @@ export const COURSES: Course[] = [
       },
       {
         code: "Г1-03-Л",
+        price: 480,
         label: "3 клас · Група 1",
         teacher: "г-н Тодор Иванов",
         sessions: [
@@ -131,6 +136,7 @@ export const COURSES: Course[] = [
       },
       {
         code: "Г2-03-Л",
+        price: 480,
         label: "3 клас · Група 2",
         teacher: "г-н Тодор Иванов",
         sessions: [
@@ -141,6 +147,7 @@ export const COURSES: Course[] = [
       },
       {
         code: "Г-06-Л",
+        price: 380,
         label: "6 клас · Група",
         teacher: "г-н Тодор Иванов",
         sessions: [
@@ -151,9 +158,9 @@ export const COURSES: Course[] = [
     ],
     period: "Период 1: 06 – 26 юли · Период 2: 10 – 30 август",
     lessonMinutes: 40,
-    price: 380,
+    // Таксата е различна по клас и е зададена на всяка група (group.price).
+    price: null,
     priceUnit: "месец",
-    priceByGrade: { 2: 400, 3: 480, 6: 380 },
     notes: [
       "3 учебни часа по 40 минути на занятие, с междучасия по 10 минути.",
       "Учебните материали са включени в цената.",
@@ -219,28 +226,3 @@ export const COURSES: Course[] = [
     status: "очаква потвърждение",
   },
 ];
-
-/** Всички кодове, с които може да се запише ученик (само потвърдени курсове). */
-export function enrollableCodes() {
-  return COURSES.filter((c) => c.status === "потвърден").flatMap((c) =>
-    c.groups.map((g) => ({ code: g.code, course: c, group: g })),
-  );
-}
-
-export function findByCode(code: string) {
-  const norm = code.trim().toUpperCase().replace(/E/g, "Е");
-  return enrollableCodes().find((x) => x.code.toUpperCase() === norm);
-}
-
-/** Цена за конкретен код (летните групи имат различна такса по клас). */
-export function priceForCode(code: string): number | null {
-  const hit = findByCode(code);
-  if (!hit) return null;
-  const { course } = hit;
-  if (course.priceByGrade) {
-    const m = code.match(/-0?(\d)-/);
-    const g = m ? (Number(m[1]) as 2 | 3 | 6) : undefined;
-    if (g && course.priceByGrade[g] != null) return course.priceByGrade[g] ?? null;
-  }
-  return course.price;
-}

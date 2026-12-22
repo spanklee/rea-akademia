@@ -4,14 +4,20 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { CopyButton } from "@/components/ui/CopyButton";
 import { Modal } from "@/components/ui/Modal";
+import { TabPills } from "@/components/ui/TabPills";
+import { ACADEMY } from "@/data/academy";
 import { COURSES } from "@/data/courses";
 import { FUTURE_SUBJECTS } from "@/data/content";
-import { cn, formatBytes, formatDateTime, formatMoney } from "@/lib/format";
+import { ROLE_LABEL } from "@/lib/auth";
+import { downloadCsv, enrollmentsToCsv } from "@/lib/csv";
+import { cn, formatBytes, formatDateTime, formatMoney, todayLocal } from "@/lib/format";
+import { bankDetailsText } from "@/lib/reference";
 import { PAYMENT_METHOD_LABEL, PAYMENT_STATUS_LABEL } from "@/lib/payments";
 import { STORAGE_MODE } from "@/lib/storage";
 import { useStore } from "@/lib/store";
-import type { DocStatus, EnrollmentRequest, EnrollmentStatus, PaymentStatus } from "@/types";
+import type { DocStatus, EnrollmentRequest, EnrollmentStatus, PaymentStatus, PortalUser } from "@/types";
 import { PortalCard } from "./PortalCard";
 
 const STATUS_TONE: Record<EnrollmentStatus, "violet" | "amber" | "ok" | "danger"> = {
@@ -22,7 +28,7 @@ const STATUS_TONE: Record<EnrollmentStatus, "violet" | "amber" | "ok" | "danger"
 };
 const PAY_TONE: Record<PaymentStatus, "amber" | "ok" | "violet"> = { очаква: "amber", платено: "ok", в_проверка: "violet" };
 const DOC_TONE: Record<DocStatus, "gray" | "violet" | "ok" | "danger"> = { липсва: "gray", получен: "violet", одобрен: "ok", отказан: "danger" };
-type Tab = "заявки" | "списъци" | "отзиви";
+type Tab = "заявки" | "акаунти" | "списъци" | "отзиви";
 
 function subjectName(id: string) {
   if (id.startsWith("konsultacia:")) return `Консултация · ${id.split(":")[1]}`;
@@ -49,6 +55,9 @@ export function AdminView() {
   );
   const open = state.enrollments.find((e) => e.id === openId) ?? null;
   const pendingReviews = state.reviews.filter((r) => r.status === "чака").length;
+  const pendingAccounts = state.accounts.filter((u) => u.status === "чака одобрение").length;
+  const csv = useMemo(() => enrollmentsToCsv(list), [list]);
+  const [csvNote, setCsvNote] = useState<string | null>(null);
 
   const kpis = [
     { l: "Нови заявки", v: state.enrollments.filter((e) => e.status === "нова").length },
@@ -75,21 +84,28 @@ export function AdminView() {
 
       <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
         {kpis.map((k, i) => (
-          <div key={k.l} className={cn("rounded-3xl p-5 shadow-soft", i === 0 ? "bg-violet text-white" : "bg-white ring-1 ring-ink/5")}>
+          <div key={k.l} className={cn("rounded-3xl p-5 shadow-soft", i === 0 ? "bg-violet text-on-violet" : "bg-card ring-1 ring-ink/5")}>
             <p className={cn("text-sm font-semibold", i === 0 ? "text-on-violet-muted" : "text-muted")}>{k.l}</p>
             <p className="num mt-1 text-4xl font-bold">{k.v}</p>
           </div>
         ))}
       </div>
 
-      <div role="tablist" className="inline-flex rounded-full bg-lilac p-1">
-        {(["заявки", "списъци", "отзиви"] as Tab[]).map((t) => (
-          <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={cn("min-h-10 rounded-full px-5 text-sm font-semibold capitalize", tab === t ? "bg-white text-violet shadow-soft" : "text-ink-3")}>
-            {t}
-            {t === "отзиви" && pendingReviews > 0 && <span className="num ml-1.5 rounded-full bg-violet px-1.5 text-xs text-white">{pendingReviews}</span>}
-          </button>
-        ))}
-      </div>
+      <TabPills
+        label="Раздели"
+        value={tab}
+        onChange={setTab}
+        items={(["заявки", "акаунти", "списъци", "отзиви"] as Tab[]).map((t) => ({
+          id: t,
+          label: (
+            <>
+              <span className="capitalize">{t}</span>
+              {t === "отзиви" && pendingReviews > 0 && <span className="num ml-1.5 rounded-full bg-violet px-1.5 text-xs text-on-violet">{pendingReviews}</span>}
+              {t === "акаунти" && pendingAccounts > 0 && <span className="num ml-1.5 rounded-full bg-violet px-1.5 text-xs text-on-violet">{pendingAccounts}</span>}
+            </>
+          ),
+        }))}
+      />
 
       {tab === "заявки" && (
         <PortalCard
@@ -104,9 +120,26 @@ export function AdminView() {
                   </option>
                 ))}
               </select>
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={list.length === 0}
+                onClick={() => {
+                  const ok = downloadCsv(csv, `rea-zayavki-${todayLocal()}.csv`);
+                  setCsvNote(ok ? `Изтеглен файл с ${list.length} заявки. Ако не се появи, използвайте „Копирай CSV“.` : "Изтеглянето е блокирано тук — използвайте „Копирай CSV“.");
+                }}
+              >
+                Експорт CSV
+              </Button>
+              {list.length > 0 && <CopyButton text={csv} label="Копирай CSV" />}
             </div>
           }
         >
+          {csvNote && (
+            <p role="status" className="mb-4 rounded-xl bg-paper px-4 py-2 text-sm text-ink ring-1 ring-ink/8">
+              {csvNote}
+            </p>
+          )}
           {state.enrollments.length === 0 ? (
             <div className="rounded-2xl bg-paper p-8 text-center">
               <p className="font-semibold">Все още няма заявки.</p>
@@ -194,6 +227,8 @@ export function AdminView() {
           )}
         </PortalCard>
       )}
+
+      {tab === "акаунти" && <AccountsPanel />}
 
       {tab === "отзиви" && (
         <PortalCard title="Модерация на отзиви">
@@ -285,6 +320,11 @@ function RequestDetail({ r }: { r: EnrollmentRequest }) {
             </div>
             {r.checkoutSessionId && <p className="num mt-1 truncate text-xs text-ink-3">Stripe сесия: {r.checkoutSessionId}</p>}
             {r.paymentMethod === "bank" && <p className="mt-1 text-xs text-ink-3">Сверете превода по основание „{r.paymentReference}“.</p>}
+            <div className="mt-3 flex flex-wrap gap-2">
+              <CopyButton text={ACADEMY.bank.iban.replace(/\s/g, "")} label="Копирай IBAN" />
+              <CopyButton text={r.paymentReference} label="Копирай основание" />
+              <CopyButton text={bankDetailsText(r.paymentReference, formatMoney(r.amount))} label="Всички реквизити" />
+            </div>
           </div>
           <div className="flex flex-wrap gap-2">
             {(["в_проверка", "платено", "очаква"] as PaymentStatus[]).map((st) => (
@@ -299,7 +339,7 @@ function RequestDetail({ r }: { r: EnrollmentRequest }) {
         <p className="mb-2 font-bold">Документи</p>
         <ul className="space-y-2">
           {r.docs.map((d) => (
-            <li key={d.kind} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-3 ring-1 ring-ink/5">
+            <li key={d.kind} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-card p-3 ring-1 ring-ink/5">
               <div className="min-w-0">
                 <p className="font-semibold capitalize">{d.kind}</p>
                 <p className="truncate text-xs text-muted" title={d.storagePath}>
@@ -335,5 +375,82 @@ function RequestDetail({ r }: { r: EnrollmentRequest }) {
       </div>
       {(!allApproved || !paidOk) && <p className="text-sm text-ink-3">Заявката може да бъде одобрена, след като документите са одобрени и плащането е потвърдено.</p>}
     </div>
+  );
+}
+
+/** Регистрирани акаунти: одобрение на учители и зачисляване на групи. */
+function AccountsPanel() {
+  const { state, dispatch } = useStore();
+  const accounts = [...state.accounts].sort((a, b) => (a.status === "чака одобрение" ? -1 : 0) - (b.status === "чака одобрение" ? -1 : 0));
+  return (
+    <PortalCard title={`Регистрирани акаунти (${accounts.length})`}>
+      {accounts.length === 0 ? (
+        <p className="text-ink-3">Няма регистрации. Опитайте „Регистрация“ на екрана за вход в „Дневник“.</p>
+      ) : (
+        <ul className="space-y-3">
+          {accounts.map((u) => (
+            <AccountRow key={u.id} u={u} groups={state.portal.groups} onStatus={(status, groupIds) => dispatch({ type: "accountStatus", id: u.id, status, groupIds })} />
+          ))}
+        </ul>
+      )}
+    </PortalCard>
+  );
+}
+
+function AccountRow({
+  u,
+  groups,
+  onStatus,
+}: {
+  u: PortalUser;
+  groups: { id: string; name: string; courseCode: string; subject: string }[];
+  onStatus: (s: "активен" | "отказан", groupIds?: string[]) => void;
+}) {
+  const [sel, setSel] = useState<string[]>(() => u.groupIds?.length ? u.groupIds : groups.filter((g) => g.subject === u.subject).slice(0, 1).map((g) => g.id));
+  const pending = u.status === "чака одобрение";
+  return (
+    <li className="rounded-2xl bg-paper p-4 ring-1 ring-ink/8">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <p className="font-semibold text-ink">{u.name}</p>
+          <p className="text-sm text-ink-3">
+            {u.email} · {ROLE_LABEL[u.role]}
+            {u.subject ? ` · ${u.subject}` : ""}
+            {u.createdAt ? ` · ${formatDateTime(u.createdAt)}` : ""}
+          </p>
+        </div>
+        <Badge tone={pending ? "amber" : u.status === "отказан" ? "danger" : "ok"}>{u.status ?? "активен"}</Badge>
+      </div>
+      {u.role === "teacher" && u.status !== "отказан" && (
+        <fieldset className="mt-3">
+          <legend className="mb-1.5 text-sm font-semibold text-ink">Групи</legend>
+          <div className="flex flex-wrap gap-2">
+            {groups.map((g) => (
+              <label key={g.id} className={cn("flex min-h-10 cursor-pointer items-center gap-2 rounded-full px-3 text-sm ring-1", sel.includes(g.id) ? "bg-lavender-soft text-violet-deep ring-violet/30" : "bg-card text-ink ring-ink/10")}>
+                <input
+                  type="checkbox"
+                  className="size-4 accent-violet"
+                  checked={sel.includes(g.id)}
+                  onChange={(e) => setSel((x) => (e.target.checked ? [...x, g.id] : x.filter((id) => id !== g.id)))}
+                />
+                {g.name} <span className="num text-xs text-ink-3">{g.courseCode}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
+      {u.role === "teacher" && u.status !== "отказан" && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Button size="sm" onClick={() => onStatus("активен", sel)}>
+            {pending ? "Одобри и зачисли групите" : "Запази групите"}
+          </Button>
+          {pending && (
+            <Button size="sm" variant="danger" onClick={() => onStatus("отказан")}>
+              Откажи
+            </Button>
+          )}
+        </div>
+      )}
+    </li>
   );
 }

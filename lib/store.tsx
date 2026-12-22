@@ -1,20 +1,22 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useState, type ReactNode } from "react";
 import { DEMO_PENDING_REVIEWS, DEMO_PORTAL, DEMO_USERS } from "@/data/demo-portal";
-import { load, save, remove } from "@/lib/persist";
+import { load, remove, save } from "@/lib/persist";
 import type {
+  AccountStatus,
   AttendanceMark,
   DocKind,
   DocStatus,
   EnrollmentRequest,
   EnrollmentStatus,
-  PaymentStatus,
   GradeRecord,
+  PaymentStatus,
   PortalData,
   PortalUser,
   PublicReview,
   ReviewStatus,
+  Student,
   TeacherNote,
   WaitlistEntry,
 } from "@/types";
@@ -22,12 +24,16 @@ import type {
 // Общо състояние на приложението (mock бекенд).
 // Съхранява се в localStorage и се синхронизира между отворени табове,
 // така че заявка, подадена в сайта, се появява веднага в администраторския изглед.
+//
+// Регистрираните демо акаунти пазят само метаданни (име, имейл, роля, статус) —
+// пароли не се записват никъде.
 
 export interface AppState {
   enrollments: EnrollmentRequest[];
   waitlist: WaitlistEntry[];
   reviews: PublicReview[];
   portal: PortalData;
+  accounts: PortalUser[];
   sessionUserId: string | null;
 }
 
@@ -38,10 +44,11 @@ const INITIAL: AppState = {
   waitlist: [],
   reviews: DEMO_PENDING_REVIEWS,
   portal: DEMO_PORTAL,
+  accounts: [],
   sessionUserId: null,
 };
 
-type Action =
+export type Action =
   | { type: "hydrate"; state: AppState }
   | { type: "enroll"; request: EnrollmentRequest }
   | { type: "enrollmentStatus"; id: string; status: EnrollmentStatus; note?: string }
@@ -50,6 +57,8 @@ type Action =
   | { type: "waitlist"; entry: WaitlistEntry }
   | { type: "review"; review: PublicReview }
   | { type: "reviewStatus"; id: string; status: ReviewStatus }
+  | { type: "register"; account: PortalUser; student?: Student; login: boolean }
+  | { type: "accountStatus"; id: string; status: AccountStatus; groupIds?: string[] }
   | { type: "login"; userId: string }
   | { type: "logout" }
   | { type: "grade"; record: GradeRecord }
@@ -57,11 +66,13 @@ type Action =
   | { type: "note"; note: TeacherNote }
   | { type: "reset" };
 
-/** Допълва записи от по-стари версии (преди полетата за плащане). */
+/** Допълва записи от по-стари версии (преди плащанията и акаунтите). */
 function migrate(st: AppState): AppState {
   return {
+    ...INITIAL,
     ...st,
-    enrollments: st.enrollments.map((e) => ({
+    accounts: Array.isArray(st.accounts) ? st.accounts : [],
+    enrollments: (st.enrollments ?? []).map((e) => ({
       ...e,
       paymentMethod: e.paymentMethod ?? "bank",
       paymentStatus: e.paymentStatus ?? "в_проверка",
@@ -102,6 +113,18 @@ function reducer(s: AppState, a: Action): AppState {
       return { ...s, reviews: [a.review, ...s.reviews] };
     case "reviewStatus":
       return { ...s, reviews: s.reviews.map((r) => (r.id === a.id ? { ...r, status: a.status } : r)) };
+    case "register":
+      return {
+        ...s,
+        accounts: [...s.accounts, a.account],
+        portal: a.student ? { ...s.portal, students: [...s.portal.students, a.student] } : s.portal,
+        sessionUserId: a.login ? a.account.id : s.sessionUserId,
+      };
+    case "accountStatus":
+      return {
+        ...s,
+        accounts: s.accounts.map((u) => (u.id === a.id ? { ...u, status: a.status, groupIds: a.groupIds ?? u.groupIds } : u)),
+      };
     case "login":
       return { ...s, sessionUserId: a.userId };
     case "logout":
@@ -110,9 +133,7 @@ function reducer(s: AppState, a: Action): AppState {
       return { ...s, portal: { ...s.portal, grades: [a.record, ...s.portal.grades] } };
     case "attendance": {
       const id = `a-${a.studentId}-${a.date}-${a.groupId}`;
-      const rest = s.portal.attendance.filter(
-        (r) => !(r.studentId === a.studentId && r.date === a.date && r.groupId === a.groupId),
-      );
+      const rest = s.portal.attendance.filter((r) => !(r.studentId === a.studentId && r.date === a.date && r.groupId === a.groupId));
       return {
         ...s,
         portal: { ...s.portal, attendance: [...rest, { id, studentId: a.studentId, groupId: a.groupId, date: a.date, mark: a.mark }] },
@@ -120,56 +141,68 @@ function reducer(s: AppState, a: Action): AppState {
     }
     case "note":
       return { ...s, portal: { ...s.portal, notes: [a.note, ...s.portal.notes] } };
-    case "reset":
-      return { ...INITIAL, sessionUserId: s.sessionUserId };
+    case "reset": {
+      // Регистрираните акаунти също се изтриват; сесията остава само за вграден демо профил.
+      const keep = DEMO_USERS.some((u) => u.id === s.sessionUserId) ? s.sessionUserId : null;
+      return { ...INITIAL, sessionUserId: keep };
+    }
   }
 }
 
 interface Ctx {
   state: AppState;
+  /** true, след като състоянието е заредено от localStorage. Преди това UI показва неутрално зареждане. */
+  hydrated: boolean;
+  /** Синоним на hydrated (запазен за обратна съвместимост). */
   ready: boolean;
   dispatch: (a: Action) => void;
   user: PortalUser | null;
+  users: PortalUser[];
 }
 
 const StoreCtx = createContext<Ctx | null>(null);
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, rawDispatch] = useReducer(reducer, INITIAL);
-  const ready = useRef(false);
-  const [, force] = useReducer((x: number) => x + 1, 0);
+  const [hydrated, setHydrated] = useState(false);
 
   // Зареждане от localStorage след монтиране (статичният HTML се рендира без него).
   useEffect(() => {
     const saved = load<AppState | null>(KEY, null);
     if (saved && saved.portal && Array.isArray(saved.enrollments)) rawDispatch({ type: "hydrate", state: saved });
-    ready.current = true;
-    force();
+    setHydrated(true);
+
     const onStorage = (e: StorageEvent) => {
-      if (e.key && e.key.endsWith(KEY) && e.newValue) {
-        try {
-          rawDispatch({ type: "hydrate", state: JSON.parse(e.newValue) as AppState });
-        } catch {
-          /* пропускаме повредени данни */
-        }
+      if (!e.key || !e.key.endsWith(KEY)) return;
+      if (!e.newValue) {
+        rawDispatch({ type: "hydrate", state: INITIAL });
+        return;
+      }
+      try {
+        rawDispatch({ type: "hydrate", state: JSON.parse(e.newValue) as AppState });
+      } catch {
+        /* пропускаме повредени данни */
       }
     };
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
   }, []);
 
+  // Записваме само след зареждането — иначе началното състояние би изтрило запазеното.
   useEffect(() => {
-    if (ready.current) save(KEY, state);
-  }, [state]);
+    if (hydrated) save(KEY, state);
+  }, [state, hydrated]);
 
   const dispatch = useCallback((a: Action) => {
     if (a.type === "reset") remove(KEY);
     rawDispatch(a);
   }, []);
 
-  const user = useMemo(() => DEMO_USERS.find((u) => u.id === state.sessionUserId) ?? null, [state.sessionUserId]);
+  const users = useMemo(() => [...DEMO_USERS, ...state.accounts], [state.accounts]);
+  const user = useMemo(() => users.find((u) => u.id === state.sessionUserId) ?? null, [users, state.sessionUserId]);
 
-  return <StoreCtx.Provider value={{ state, dispatch, user, ready: ready.current }}>{children}</StoreCtx.Provider>;
+  const value = useMemo<Ctx>(() => ({ state, hydrated, ready: hydrated, dispatch, user, users }), [state, hydrated, dispatch, user, users]);
+  return <StoreCtx.Provider value={value}>{children}</StoreCtx.Provider>;
 }
 
 export function useStore(): Ctx {

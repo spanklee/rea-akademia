@@ -28,8 +28,16 @@ export const ROLE_LABEL: Record<Role, string> = {
   admin: "Администратор",
 };
 
+/** Акаунт без статус е вграден демо профил и е активен. */
+export function isActive(user: PortalUser | null | undefined): boolean {
+  return !!user && (user.status ?? "активен") === "активен";
+}
+
+/** Роли, които могат да се регистрират свободно. Администратор — само вход. */
+export const SELF_REGISTER_ROLES: Role[] = ["student", "teacher", "parent"];
+
 export function can(user: PortalUser | null | undefined, perm: Permission): boolean {
-  if (!user) return false;
+  if (!user || !isActive(user)) return false;
   return ROLE_PERMISSIONS[user.role].includes(perm);
 }
 

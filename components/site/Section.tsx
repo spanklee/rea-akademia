@@ -22,7 +22,7 @@ export function Section({
   /** 1 — заглавие на страница (h1); 2 — подсекция (h2). */
   level?: 1 | 2;
 }) {
-  const bg = { paper: "bg-paper", white: "bg-white", lilac: "bg-lilac", mint: "bg-mint-soft" }[tone];
+  const bg = { paper: "bg-paper", white: "bg-card", lilac: "bg-lilac", mint: "bg-mint-soft" }[tone];
   const H = level === 1 ? "h1" : "h2";
   return (
     <section id={id} aria-labelledby={`${id}-title`} className={cn("relative", level === 1 ? "pb-16 pt-10 sm:pb-24 sm:pt-14" : "py-16 sm:py-24", bg, className)}>

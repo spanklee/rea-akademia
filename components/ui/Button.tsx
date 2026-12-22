@@ -7,11 +7,11 @@ type Size = "md" | "sm" | "lg";
 const base =
   "inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-[background,box-shadow,transform,color] duration-200 active:scale-[.98] disabled:opacity-50 disabled:pointer-events-none select-none";
 const variants: Record<Variant, string> = {
-  primary: "bg-violet text-white shadow-soft hover:bg-violet-deep hover:shadow-lift",
-  secondary: "bg-white text-violet ring-1 ring-violet/25 shadow-soft hover:ring-violet/50 hover:shadow-lift",
+  primary: "bg-violet text-on-violet shadow-soft hover:bg-violet-press hover:shadow-lift",
+  secondary: "bg-card text-violet ring-1 ring-violet/25 shadow-soft hover:ring-violet/50 hover:shadow-lift",
   ghost: "text-violet hover:bg-lilac",
-  lime: "bg-lime text-ink shadow-soft hover:bg-[#a9c84e] hover:shadow-lift",
-  danger: "bg-white text-danger ring-1 ring-danger/30 hover:bg-[#fdf0f2]",
+  lime: "bg-lime text-on-lime shadow-soft hover:bg-[#a9c84e] hover:shadow-lift",
+  danger: "bg-card text-danger ring-1 ring-danger/30 hover:bg-[#fdf0f2]",
 };
 const sizes: Record<Size, string> = {
   sm: "min-h-9 px-4 text-sm",

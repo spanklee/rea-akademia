@@ -11,7 +11,7 @@ export function SiteShell({ active, children }: { active: Route; children: React
     <>
       <a
         href="#main"
-        className="sr-only z-[90] rounded-full bg-violet px-4 py-2 font-semibold text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+        className="sr-only z-[90] rounded-full bg-violet px-4 py-2 font-semibold text-on-violet focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
       >
         Към съдържанието
       </a>

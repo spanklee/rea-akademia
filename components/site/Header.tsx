@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import { AppLink } from "@/components/ui/AppLink";
 import { Logo } from "@/components/ui/Illustration";
+import { ModeSwitcher } from "@/components/ui/ModeSwitcher";
 import { cn } from "@/lib/format";
 import { href, SITE_NAV, type Route } from "@/lib/paths";
 
@@ -60,6 +61,7 @@ export function Header({ active }: { active: Route }) {
         </nav>
 
         <div className="flex items-center gap-2">
+          <ModeSwitcher className="hidden xl:inline-flex" />
           <AppLink
             href={href("/portal")}
             className="hidden min-h-11 items-center gap-2 rounded-full px-4 text-[15px] font-semibold text-violet-deep ring-1 ring-violet/30 hover:bg-lilac sm:inline-flex"
@@ -75,7 +77,7 @@ export function Header({ active }: { active: Route }) {
             aria-current={enrollActive ? "page" : undefined}
             className={cn(
               "hidden min-h-11 items-center rounded-full px-5 text-[15px] font-semibold shadow-soft transition-colors sm:inline-flex",
-              enrollActive ? "bg-violet-deep text-white ring-2 ring-lime ring-offset-2" : "bg-violet text-white hover:bg-violet-deep",
+              enrollActive ? "bg-violet-press text-on-violet ring-2 ring-lime ring-offset-2" : "bg-violet text-on-violet hover:bg-violet-press",
             )}
           >
             Запиши се
@@ -102,7 +104,7 @@ export function Header({ active }: { active: Route }) {
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
-            className="mx-auto mt-2 flex max-w-[1240px] flex-col gap-1 rounded-2xl bg-white/98 p-3 shadow-lift ring-1 ring-ink/10 lg:hidden"
+            className="mx-auto mt-2 flex max-w-[1240px] flex-col gap-1 rounded-2xl bg-card p-3 shadow-lift ring-1 ring-ink/10 lg:hidden"
           >
             <AppLink href={href("/")} aria-current={active === "/" ? "page" : undefined} className={cn("rounded-xl px-4 py-3 font-semibold", active === "/" ? "bg-lavender-soft text-violet-deep" : "text-ink hover:bg-lilac")}>
               Начало
@@ -118,14 +120,18 @@ export function Header({ active }: { active: Route }) {
                 {n.label}
               </AppLink>
             ))}
+            <div className="mt-1 flex items-center justify-between gap-3 rounded-xl px-4 py-2">
+              <span className="text-sm font-semibold text-ink-3">Визуален режим</span>
+              <ModeSwitcher />
+            </div>
             <div className="mt-2 grid grid-cols-2 gap-2">
-              <AppLink href={href("/portal")} className="inline-flex min-h-11 items-center justify-center rounded-full bg-white font-semibold text-violet-deep ring-1 ring-violet/30">
+              <AppLink href={href("/portal")} className="inline-flex min-h-11 items-center justify-center rounded-full bg-card font-semibold text-violet-deep ring-1 ring-violet/30">
                 Дневник
               </AppLink>
               <AppLink
                 href={href("/zapisvane")}
                 aria-current={enrollActive ? "page" : undefined}
-                className="inline-flex min-h-11 items-center justify-center rounded-full bg-violet font-semibold text-white"
+                className="inline-flex min-h-11 items-center justify-center rounded-full bg-violet font-semibold text-on-violet"
               >
                 Запиши се
               </AppLink>

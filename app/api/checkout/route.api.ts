@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { ACADEMY } from "@/data/academy";
-import { examPackagePrice, lookupCode } from "@/lib/catalog";
+import { quote } from "@/lib/catalog";
 import { paymentReference } from "@/lib/reference";
 
 // POST /api/checkout — създава Stripe Checkout сесия за картово плащане.
@@ -57,16 +57,17 @@ export async function POST(req: Request) {
   if (!/^\S+@\S+\.\S+$/.test(email)) return NextResponse.json({ error: "Невалиден имейл." }, { status: 400 });
   if (studentName.length < 3) return NextResponse.json({ error: "Липсва име на ученика." }, { status: 400 });
 
-  const item = lookupCode(code);
-  if (!item) return NextResponse.json({ error: "Няма активен курс с този код." }, { status: 400 });
-  const amount = item.kind === "пробен изпит" ? examPackagePrice(Math.min(6, Math.max(1, pack))) : item.amount;
+  // Сумата се определя само от каталога (lib/catalog.ts → quote), никога от клиента.
+  const q = quote(code, pack);
+  if (!q) return NextResponse.json({ error: "Няма активен курс с този код." }, { status: 400 });
+  const { item, amount } = q;
   if (amount == null || amount <= 0) return NextResponse.json({ error: "Сумата за този курс не е обявена." }, { status: 400 });
 
   const origin = siteOrigin(req);
   if (!origin) return NextResponse.json({ error: "Неизвестен произход на заявката." }, { status: 400 });
 
   const reference = paymentReference(item.code, studentName);
-  const name = item.kind === "пробен изпит" ? `${item.title} — пакет ${pack}` : item.title;
+  const name = item.kind === "пробен изпит" ? `${item.title} — пакет ${q.pack}` : item.title;
   const params = new URLSearchParams({
     mode: "payment",
     customer_email: email,

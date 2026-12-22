@@ -9,11 +9,13 @@ import { CopyButton } from "@/components/ui/CopyButton";
 import { Field, Input, Select } from "@/components/ui/Field";
 import { Modal } from "@/components/ui/Modal";
 import { Section } from "@/components/site/Section";
+import { PaymentNextStep } from "./PaymentNextStep";
 import { ACADEMY } from "@/data/academy";
 import { EXAM_PACKAGES } from "@/data/exams";
-import { allCatalog, examPackagePrice, lookupCode } from "@/lib/catalog";
+import { allCatalog, lookupCode, quote } from "@/lib/catalog";
 import { cn, formatBytes, formatMoney } from "@/lib/format";
 import { asset, href, IS_PREVIEW, readEnrollHandoff } from "@/lib/paths";
+import { useAssetAvailable } from "@/lib/useAssetAvailable";
 import { PAYMENT_METHOD_LABEL, PAYMENT_STATUS_LABEL, startCardCheckout, verifyCheckout } from "@/lib/payments";
 import { bankDetailsText, paymentReference, requestNumber } from "@/lib/reference";
 import { STORAGE_MODE, uploadDocument, validateFile } from "@/lib/storage";
@@ -108,7 +110,7 @@ export function Enrollment() {
         setDoneId(req);
         if (sessionId) verifyCheckout(sessionId).then((status) => dispatch({ type: "payment", id: req, status, sessionId }));
       }
-      setNotice("Плащането е прието от платежния оператор. Потвърждаваме го автоматично — статусът се обновява по-долу.");
+      setNotice("Върнахте се от платежния оператор. Плащането е в проверка — не плащайте повторно; статусът се обновява автоматично по-долу.");
     } else {
       if (exists) setDoneId(req);
       setNotice("Плащането с карта беше прекъснато. Заявката е запазена — можете да опитате отново или да платите по банков път.");
@@ -126,11 +128,13 @@ export function Enrollment() {
     document.getElementById("zapisvane-card")?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
   }, [step, doneId, reduce]);
 
-  const item = useMemo(() => lookupCode(form.code), [form.code]);
+  // Сумата идва от lib/catalog.ts (quote) — същата функция ползва и /api/checkout.
+  const q = useMemo(() => quote(form.code, form.examCount), [form.code, form.examCount]);
+  const item = q?.item;
   const isExam = item?.kind === "пробен изпит";
-  const amount = item ? (isExam ? examPackagePrice(form.examCount) : item.amount) : null;
+  const amount = q?.amount ?? null;
   const reference = item ? paymentReference(item.code, form.studentName || "Име Фамилия") : "";
-  const catalog = useMemo(() => allCatalog(), []);
+  const catalog = allCatalog();
   const docs = DOCS.filter((d) => method === "bank" || !d.bankOnly);
 
   const set = <K extends keyof Form>(k: K, v: Form[K]) => {
@@ -259,14 +263,14 @@ export function Enrollment() {
               key={s.n}
               aria-current={st === "current" ? "step" : undefined}
               className={cn(
-                "flex items-start gap-4 rounded-3xl bg-white p-5 transition-all",
+                "flex items-start gap-4 rounded-3xl bg-card p-5 transition-all",
                 st === "current" ? "shadow-lift ring-2 ring-violet" : st === "done" ? "shadow-soft ring-1 ring-ok/30" : "ring-1 ring-ink/10",
               )}
             >
               <span
                 className={cn(
                   "num grid size-11 shrink-0 place-items-center rounded-2xl text-lg font-bold",
-                  st === "done" ? "bg-ok text-white" : st === "current" ? "bg-violet text-white" : "bg-lilac text-violet-deep",
+                  st === "done" ? "bg-ok text-white" : st === "current" ? "bg-violet text-on-violet" : "bg-lilac text-violet-deep",
                 )}
               >
                 {st === "done" ? (
@@ -287,12 +291,12 @@ export function Enrollment() {
       </ol>
 
       {notice && (
-        <div role="status" className="mb-6 rounded-2xl bg-white p-4 text-[15px] font-semibold text-ink shadow-soft ring-1 ring-violet/20">
+        <div role="status" className="mb-6 rounded-2xl bg-card p-4 text-[15px] font-semibold text-ink shadow-soft ring-1 ring-violet/20">
           {notice}
         </div>
       )}
 
-      <div id="zapisvane-card" className="scroll-mt-28 overflow-hidden rounded-[28px] bg-white shadow-lift ring-1 ring-ink/8">
+      <div id="zapisvane-card" className="scroll-mt-28 overflow-hidden rounded-[28px] bg-card shadow-lift ring-1 ring-ink/8">
         <AnimatePresence mode="wait">
           {done ? (
             <motion.div key="done" {...anim} className="grid gap-8 p-6 sm:p-10 lg:grid-cols-[1fr_.8fr]">
@@ -312,6 +316,7 @@ export function Enrollment() {
                   </Badge>
                   {done.paymentMock && <Badge tone="amber">демо/mock плащане</Badge>}
                 </div>
+                <PaymentNextStep r={done} />
                 {done.paymentMethod === "card" && done.paymentStatus === "очаква" && (
                   <Button
                     className="mt-4"
@@ -334,8 +339,8 @@ export function Enrollment() {
                   </Button>
                 )}
                 <div className="mt-6 flex flex-wrap gap-3">
-                  <AppLink href={href("/portal")} className="inline-flex min-h-11 items-center rounded-full bg-violet px-5 font-semibold text-white shadow-soft hover:bg-violet-deep">
-                    Проследи в „Дневник“ (админ)
+                  <AppLink href={href("/portal")} className="inline-flex min-h-11 items-center rounded-full bg-violet px-5 font-semibold text-on-violet shadow-soft hover:bg-violet-press">
+                    Отвори „Дневник“
                   </AppLink>
                   <Button variant="secondary" onClick={restart}>
                     Ново записване
@@ -416,7 +421,7 @@ export function Enrollment() {
                     <>
                       <div className="flex items-center justify-between gap-2">
                         <Badge tone={isExam ? "lime" : "violet"}>{item.kind}</Badge>
-                        <span className="num rounded-lg bg-white px-2.5 py-1 text-sm font-bold text-violet-deep">{item.code}</span>
+                        <span className="num rounded-lg bg-card px-2.5 py-1 text-sm font-bold text-violet-deep">{item.code}</span>
                       </div>
                       <p className="mt-4 text-lg font-bold leading-snug text-ink">{item.title}</p>
                       <p className="mt-1 text-sm text-ink-3">{item.detail}</p>
@@ -432,7 +437,7 @@ export function Enrollment() {
                                 onClick={() => set("examCount", p.count)}
                                 className={cn(
                                   "num min-h-11 rounded-xl text-sm font-bold",
-                                  form.examCount === p.count ? "bg-violet text-white" : "bg-white text-violet-deep ring-1 ring-violet/25",
+                                  form.examCount === p.count ? "bg-violet text-on-violet" : "bg-card text-violet-deep ring-1 ring-violet/25",
                                 )}
                               >
                                 {p.count}
@@ -480,7 +485,7 @@ export function Enrollment() {
                         setMethod(m);
                         setErrors({});
                       }}
-                      className={cn("min-h-11 rounded-full px-5 text-[15px] font-semibold", method === m ? "bg-white text-violet-deep shadow-soft" : "text-ink-3 hover:text-violet-deep")}
+                      className={cn("min-h-11 rounded-full px-5 text-[15px] font-semibold", method === m ? "bg-card text-violet-deep shadow-soft" : "text-ink-3 hover:text-violet-deep")}
                     >
                       {PAYMENT_METHOD_LABEL[m]}
                     </button>
@@ -492,11 +497,11 @@ export function Enrollment() {
                 <div className="grid gap-8 lg:grid-cols-2">
                   <div>
                     <p className="text-ink-3">Таксата се плаща авансово, преди регистрацията. Използвайте точно това основание:</p>
-                    <div className="mt-5 rounded-3xl bg-ink p-6 text-white shadow-lift">
+                    <div className="mt-5 rounded-3xl bg-night p-6 text-white shadow-lift">
                       <p className="text-xs font-semibold text-on-dark-muted">Основание за плащане</p>
                       <p className="num mt-2 break-words text-2xl font-bold text-lime">{reference}</p>
                       <div className="mt-4 flex flex-wrap gap-2">
-                        <CopyButton text={reference} label="Копирай основанието" className="bg-ink-2 text-white hover:bg-ink-3" />
+                        <CopyButton text={reference} label="Копирай основанието" className="bg-night-2 text-white hover:bg-night-3" />
                       </div>
                       <p className="mt-4 text-xs text-on-dark-muted">Формат: {ACADEMY.bank.referenceTemplate}</p>
                     </div>
@@ -571,7 +576,7 @@ export function Enrollment() {
                     <p className="text-sm text-ink-3">За плащане</p>
                     <p className="num text-4xl font-bold text-ink">{formatMoney(amount)}</p>
                     <p className="mt-1 text-sm text-ink-3">{item ? `${item.code} · ${item.title}` : ""}</p>
-                    <div className="mt-5 flex items-center gap-3 rounded-2xl bg-white p-4 ring-1 ring-ink/8">
+                    <div className="mt-5 flex items-center gap-3 rounded-2xl bg-card p-4 ring-1 ring-ink/8">
                       <svg width="34" height="24" viewBox="0 0 34 24" aria-hidden>
                         <rect width="34" height="24" rx="4" fill="#5354a3" />
                         <rect y="6" width="34" height="4" fill="#20223f" />
@@ -731,17 +736,10 @@ function DropSlot({
     >
       <p className="font-bold text-ink">{label}</p>
       <p className="text-sm text-ink-3">{hint}</p>
-      {template &&
-        (IS_PREVIEW ? (
-          <p className="mt-1 text-xs text-ink-3">Образецът „{template.label}“ се изтегля от публикувания сайт.</p>
-        ) : (
-          <a href={asset(template.href)} download className="mt-1 text-sm font-semibold text-violet-deep underline">
-            Изтегли образец
-          </a>
-        ))}
+      {template && <TemplateLink template={template} />}
       <div className="mt-auto pt-4">
         {file ? (
-          <div className="rounded-2xl bg-white p-3 shadow-soft ring-1 ring-ink/8">
+          <div className="rounded-2xl bg-card p-3 shadow-soft ring-1 ring-ink/8">
             <div className="flex items-center justify-between gap-2">
               <p className="truncate text-sm font-semibold text-ink" title={file.name}>
                 {file.name}
@@ -760,7 +758,7 @@ function DropSlot({
             )}
           </div>
         ) : (
-          <label htmlFor={id} className="flex min-h-11 cursor-pointer items-center justify-center rounded-full bg-white text-sm font-semibold text-violet-deep shadow-soft ring-1 ring-violet/25 hover:ring-violet/50">
+          <label htmlFor={id} className="flex min-h-11 cursor-pointer items-center justify-center rounded-full bg-card text-sm font-semibold text-violet-deep shadow-soft ring-1 ring-violet/25 hover:ring-violet/50">
             Избери файл
           </label>
         )}
@@ -768,5 +766,25 @@ function DropSlot({
         {error && <p className="mt-2 text-sm font-semibold text-danger">{error}</p>}
       </div>
     </div>
+  );
+}
+
+/** Връзка към образец — показва се само ако файлът реално съществува; иначе ясен заместващ текст. */
+function TemplateLink({ template }: { template: { label: string; href: string } }) {
+  const url = asset(template.href);
+  const state = useAssetAvailable(url);
+  if (state === "ok") {
+    return (
+      <a href={url} download className="mt-1 text-sm font-semibold text-violet-deep underline">
+        Изтегли образец (PDF)
+      </a>
+    );
+  }
+  if (state === "checking") return <p className="mt-1 text-xs text-ink-3">Проверка за образец…</p>;
+  return (
+    <p className="mt-1 text-xs text-ink-3">
+      {IS_PREVIEW ? "В прегледа образецът не е наличен." : "Образецът временно не е наличен."} Поискайте „{template.label}“ на{" "}
+      <span className="font-semibold text-ink">{ACADEMY.email}</span>.
+    </p>
   );
 }

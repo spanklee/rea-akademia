@@ -92,7 +92,7 @@ export function FaqReviews() {
   return (
     <Section level={1} id="vaprosi" title="Въпроси и отзиви" lead="Най-честите въпроси от родители — и мнения, публикувани след проверка от екипа.">
       <div className="grid gap-10 lg:grid-cols-[1.15fr_.85fr]">
-        <div className="rounded-3xl bg-white px-6 shadow-soft ring-1 ring-ink/5 sm:px-8">
+        <div className="rounded-3xl bg-card px-6 shadow-soft ring-1 ring-ink/5 sm:px-8">
           {FAQ.map((f) => (
             <FaqRow key={f.q} q={f.q} a={f.a} />
           ))}
@@ -112,7 +112,7 @@ export function FaqReviews() {
           ) : (
             <ul className="space-y-4">
               {published.map((r) => (
-                <li key={r.id} className="rounded-3xl bg-white p-5 shadow-soft ring-1 ring-ink/5">
+                <li key={r.id} className="rounded-3xl bg-card p-5 shadow-soft ring-1 ring-ink/5">
                   <div className="flex items-center justify-between gap-2">
                     <Stars n={r.rating} />
                     <span className="text-xs text-muted">{formatDateTime(r.createdAt)}</span>

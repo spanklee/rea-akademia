@@ -1,127 +1,87 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
-import { useState, type FormEvent } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AppLink } from "@/components/ui/AppLink";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { Field, Input } from "@/components/ui/Field";
-import { Illustration, Logo } from "@/components/ui/Illustration";
-import { DEMO_USERS } from "@/data/demo-portal";
-import { can, ROLE_LABEL } from "@/lib/auth";
+import { Logo } from "@/components/ui/Illustration";
+import { ModeSwitcher } from "@/components/ui/ModeSwitcher";
+import { can, isActive, ROLE_LABEL } from "@/lib/auth";
 import { href } from "@/lib/paths";
 import { useStore } from "@/lib/store";
-import type { Role } from "@/types";
 import { AdminView } from "./AdminView";
+import { AuthScreen, PendingScreen } from "./Auth";
 import { StudentView } from "./StudentView";
 import { TeacherView } from "./TeacherView";
 
-const ROLE_HINT: Record<Role, string> = {
-  student: "График, оценки, присъствия, пробни изпити и напътствия.",
-  parent: "Профилът на детето — същите данни, само за четене.",
-  teacher: "Група, оценки, присъствие и рецензии на живо.",
-  admin: "Заявки за записване, документи, отзиви и списъци.",
-};
-const ROLE_ILL = { student: "pythagoras-a", parent: "nested-circles", teacher: "angle", admin: "half-circles" } as const;
-
-function Login() {
-  const { dispatch } = useStore();
-  const [err, setErr] = useState<string | null>(null);
-
-  function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const fd = new FormData(e.currentTarget);
-    const email = String(fd.get("email") ?? "").trim().toLowerCase();
-    const u = DEMO_USERS.find((x) => x.email === email);
-    if (!u) return setErr("Няма демо профил с този имейл. Изберете роля отдясно.");
-    dispatch({ type: "login", userId: u.id });
-  }
-
+/** Неутрален екран, докато състоянието се зареди от localStorage — без мигане на формата за вход. */
+function Loading() {
   return (
-    <div className="glow min-h-dvh">
-      <div className="mx-auto flex max-w-[1240px] items-center justify-between px-4 py-5 sm:px-6">
-        <a href={href("/")} aria-label="Към сайта">
-          <Logo />
-        </a>
-        <a href={href("/")} className="text-sm font-semibold text-violet hover:underline">
-          ← Към сайта
-        </a>
+    <div className="grid min-h-dvh place-items-center" role="status" aria-live="polite">
+      <div className="flex flex-col items-center gap-4">
+        <Logo />
+        <span className="h-1.5 w-40 overflow-hidden rounded-full bg-lilac">
+          <span className="block h-full w-1/3 animate-pulse rounded-full bg-violet" />
+        </span>
+        <span className="sr-only">Зареждане на „Дневник“…</span>
       </div>
-      <main className="mx-auto grid max-w-[1240px] gap-10 px-4 pb-16 pt-6 sm:px-6 lg:grid-cols-[.85fr_1.15fr]">
-        <div>
-          <Badge tone="lime">Демо среда</Badge>
-          <h1 className="mt-4 text-[clamp(2rem,4vw,3rem)] font-bold leading-[1.05]">Дневник</h1>
-          <p className="mt-3 max-w-md text-lg text-muted">Електронен дневник на „Рея“ за ученици, родители, преподаватели и администрация.</p>
-          <form onSubmit={submit} className="mt-8 max-w-md space-y-4 rounded-3xl bg-white p-6 shadow-soft ring-1 ring-ink/5" noValidate>
-            <Field label="Имейл" htmlFor="lg-email" hint="Демо: iva@demo.rea, maria@demo.rea, teacher@demo.rea, admin@demo.rea">
-              <Input id="lg-email" name="email" type="email" autoComplete="username" />
-            </Field>
-            <Field label="Парола" htmlFor="lg-pass" hint="В демо режима паролата не се проверява.">
-              <Input id="lg-pass" name="password" type="password" autoComplete="current-password" />
-            </Field>
-            {err && (
-              <p role="alert" className="text-sm font-semibold text-danger">
-                {err}
-              </p>
-            )}
-            <Button type="submit" className="w-full">
-              Вход
-            </Button>
-          </form>
-        </div>
-        <div>
-          <h2 className="mb-4 text-lg font-bold">Бърз вход по роля</h2>
-          <div className="grid gap-4 sm:grid-cols-2">
-            {DEMO_USERS.map((u, i) => (
-              <motion.button
-                key={u.id}
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.06 }}
-                onClick={() => dispatch({ type: "login", userId: u.id })}
-                className="group flex flex-col items-start rounded-3xl bg-white p-6 text-left shadow-soft ring-1 ring-ink/5 transition-shadow hover:shadow-lift hover:ring-violet/30"
-              >
-                <Illustration name={ROLE_ILL[u.role]} className="h-20 w-auto transition-transform group-hover:scale-105" />
-                <Badge tone="violet" className="mt-4">
-                  {ROLE_LABEL[u.role]}
-                </Badge>
-                <p className="mt-2 text-lg font-bold">{u.name}</p>
-                <p className="mt-1 text-sm text-muted">{ROLE_HINT[u.role]}</p>
-              </motion.button>
-            ))}
-          </div>
-        </div>
-      </main>
     </div>
   );
 }
 
 export function Portal() {
-  const { user, dispatch } = useStore();
-  if (!user) return <Login />;
+  const { user, hydrated } = useStore();
+  const reduce = useReducedMotion();
+  if (!hydrated) return <Loading />;
+
+  // Анимация само при преход Вход ↔ Дневник; смяната на роля/профил е мигновена.
+  const screen = user ? "portal" : "auth";
+  return (
+    <AnimatePresence mode="wait" initial={false}>
+      <motion.div
+        key={screen}
+        initial={reduce ? false : { opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={reduce ? { opacity: 0 } : { opacity: 0, y: -8 }}
+        transition={{ duration: 0.2 }}
+      >
+        {user ? <PortalShell /> : <AuthScreen />}
+      </motion.div>
+    </AnimatePresence>
+  );
+}
+
+function PortalShell() {
+  const { user, users, dispatch } = useStore();
+  if (!user) return null;
+  const switchable = users.filter((u) => isActive(u) || u.id === user.id);
 
   return (
     <div className="min-h-dvh">
-      <header className="sticky top-0 z-40 px-3 pt-3 sm:px-5">
+      <header className="no-print sticky top-0 z-40 px-3 pt-3 sm:px-5">
         <div className="glass mx-auto flex max-w-[1340px] flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-2.5 shadow-soft ring-1 ring-ink/8">
           <div className="flex items-center gap-4">
-            <a href={href("/")} aria-label="Към сайта">
+            <AppLink href={href("/")} aria-label="Към сайта">
               <Logo />
-            </a>
+            </AppLink>
             <span className="hidden h-6 w-px bg-ink/10 sm:block" aria-hidden />
-            <span className="hidden font-bold text-violet sm:inline">Дневник</span>
+            <span className="hidden font-bold text-violet-deep sm:inline">Дневник</span>
+            {user.registered && <Badge tone="gray">регистриран профил</Badge>}
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <label className="flex items-center gap-2 text-sm text-muted">
-              <span className="hidden md:inline">Роля (демо):</span>
+            <ModeSwitcher />
+            <label className="flex items-center gap-2 text-sm text-ink-3">
+              <span className="hidden md:inline">Профил (демо):</span>
               <select
                 value={user.id}
                 onChange={(e) => dispatch({ type: "login", userId: e.target.value })}
-                className="min-h-10 max-w-[52vw] rounded-full bg-white px-3 text-sm font-semibold text-ink ring-1 ring-ink/10 sm:max-w-none"
-                aria-label="Смени демо роля"
+                className="min-h-10 max-w-[52vw] rounded-full bg-card px-3 text-sm font-semibold text-ink ring-1 ring-ink/10 sm:max-w-none"
+                aria-label="Смени демо профил"
               >
-                {DEMO_USERS.map((u) => (
+                {switchable.map((u) => (
                   <option key={u.id} value={u.id}>
                     {ROLE_LABEL[u.role]} — {u.name}
+                    {u.status === "чака одобрение" ? " (чака одобрение)" : ""}
                   </option>
                 ))}
               </select>
@@ -134,15 +94,20 @@ export function Portal() {
       </header>
 
       <main className="mx-auto max-w-[1340px] px-4 pb-16 pt-6 sm:px-6">
-        <AnimatePresence mode="wait">
-          <motion.div key={user.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.25 }}>
-            {(can(user, "profile:self") || can(user, "profile:child")) && user.studentId && (
-              <StudentView studentId={user.studentId} asParent={user.role === "parent"} viewer={user.name} />
-            )}
-            {can(user, "grades:write") && <TeacherView user={user} />}
-            {can(user, "enrollments:manage") && <AdminView />}
-          </motion.div>
-        </AnimatePresence>
+        {/* key={user.id}: при смяна на профил изгледът се инициализира наново, без анимация. */}
+        <div key={user.id}>
+          {!isActive(user) ? (
+            <PendingScreen user={user} />
+          ) : (
+            <>
+              {(can(user, "profile:self") || can(user, "profile:child")) && user.studentId && (
+                <StudentView studentId={user.studentId} asParent={user.role === "parent"} viewer={user.name} />
+              )}
+              {can(user, "grades:write") && <TeacherView user={user} />}
+              {can(user, "enrollments:manage") && <AdminView />}
+            </>
+          )}
+        </div>
       </main>
     </div>
   );

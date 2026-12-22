@@ -66,7 +66,7 @@ export function Modal({
             aria-modal="true"
             aria-labelledby={id}
             className={cn(
-              "relative max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl bg-white/98 p-6 shadow-lift ring-1 ring-ink/10 sm:rounded-3xl sm:p-8",
+              "relative max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl bg-card p-6 shadow-lift ring-1 ring-ink/10 sm:rounded-3xl sm:p-8",
               wide ? "sm:max-w-3xl" : "sm:max-w-lg",
             )}
             initial={reduce ? false : { y: 40, opacity: 0, scale: 0.98 }}

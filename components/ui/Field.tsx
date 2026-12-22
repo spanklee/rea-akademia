@@ -2,7 +2,7 @@ import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTML
 import { cn } from "@/lib/format";
 
 const control =
-  "w-full rounded-xl border border-ink/10 bg-white px-3.5 py-2.5 text-ink shadow-[inset_0_1px_2px_rgb(32_34_63/0.04)] outline-none transition placeholder:text-muted/75 focus:border-violet focus:ring-4 focus:ring-violet/15 aria-[invalid=true]:border-danger";
+  "w-full rounded-xl border border-ink/10 bg-card px-3.5 py-2.5 text-ink shadow-[inset_0_1px_2px_rgb(0_0_0/0.05)] outline-none transition placeholder:text-muted/75 focus:border-violet focus:ring-4 focus:ring-violet/15 aria-[invalid=true]:border-danger";
 
 export function Field({ label, hint, error, children, htmlFor }: { label: string; hint?: string; error?: string; children: ReactNode; htmlFor: string }) {
   return (

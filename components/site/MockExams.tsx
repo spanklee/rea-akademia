@@ -33,7 +33,7 @@ export function MockExams() {
             onClick={() => setGrade(g)}
             className={cn(
               "relative min-h-11 rounded-full px-6 text-[15px] font-semibold transition-colors",
-              grade === g ? "text-white" : "text-violet hover:text-violet-deep",
+              grade === g ? "text-on-violet" : "text-violet hover:text-violet-deep",
             )}
           >
             {grade === g && <motion.span layoutId="exam-tab" className="absolute inset-0 -z-0 rounded-full bg-violet shadow-soft" />}
@@ -58,7 +58,7 @@ export function MockExams() {
               {SEASON.map((m) => {
                 const hit = exams.filter((e) => e.month === m);
                 return (
-                  <li key={m} className={cn("flex min-h-24 flex-col justify-between rounded-2xl p-2 text-center", hit.length ? "bg-violet text-white shadow-soft" : "bg-paper text-muted ring-1 ring-ink/5")}>
+                  <li key={m} className={cn("flex min-h-24 flex-col justify-between rounded-2xl p-2 text-center", hit.length ? "bg-violet text-on-violet shadow-soft" : "bg-paper text-muted ring-1 ring-ink/5")}>
                     <span className="text-xs font-semibold capitalize">{m.slice(0, 3)}</span>
                     {hit.map((e) => (
                       <span key={e.code} className="num block break-all text-[11px] font-bold leading-tight sm:text-xs">
@@ -98,14 +98,14 @@ export function MockExams() {
                 </>
               )}
             </p>
-            <div className="mt-5 flex h-4 overflow-hidden rounded-full bg-white" aria-hidden>
+            <div className="mt-5 flex h-4 overflow-hidden rounded-full bg-card" aria-hidden>
               {fmt.modules.map((m, i) => (
                 <div key={m.name} style={{ width: `${(m.minutes / totalMin) * 100}%` }} className={i === 0 ? "bg-violet" : "bg-lime"} />
               ))}
             </div>
             <div className="mt-5 space-y-4">
               {fmt.modules.map((m, i) => (
-                <div key={m.name} className="rounded-2xl bg-white p-4 shadow-soft">
+                <div key={m.name} className="rounded-2xl bg-card p-4 shadow-soft">
                   <div className="flex items-center justify-between gap-2">
                     <p className="flex items-center gap-2 font-bold">
                       <span className={cn("size-3 rounded-full", i === 0 ? "bg-violet" : "bg-lime")} aria-hidden />

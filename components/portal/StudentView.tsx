@@ -3,10 +3,15 @@
 import { motion } from "framer-motion";
 import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/Badge";
-import { cn, formatDate } from "@/lib/format";
+import { Button } from "@/components/ui/Button";
+import { ACADEMY } from "@/data/academy";
+import { cn, formatDate, todayLocal } from "@/lib/format";
 import { useStore } from "@/lib/store";
 import type { AttendanceMark, Session } from "@/types";
 import { PortalCard } from "./PortalCard";
+import { GoalPath } from "./GoalPath";
+import { PracticeTask } from "./PracticeTask";
+import { TrendChart } from "./TrendChart";
 
 const DAYS: Session["day"][] = ["Понеделник", "Вторник", "Сряда", "Четвъртък", "Петък", "Събота", "Неделя"];
 
@@ -18,7 +23,7 @@ export const MARK_TONE: Record<AttendanceMark, string> = {
 };
 
 function gradeTone(v: number) {
-  return v >= 5.5 ? "bg-ok text-white" : v >= 4.5 ? "bg-mint text-[#1f5a35]" : v >= 3.5 ? "bg-lime-soft text-[#4d5c1c]" : "bg-[#fbe9ec] text-danger";
+  return v >= 5.5 ? "bg-ok text-white" : v >= 4.5 ? "bg-mint text-[#1f5a35]" : v >= 3.5 ? "bg-[#e6f2c4] text-[#4d5c1c]" : "bg-[#fbe9ec] text-danger";
 }
 
 export function StudentView({ studentId, asParent, viewer }: { studentId: string; asParent?: boolean; viewer: string }) {
@@ -33,6 +38,12 @@ export function StudentView({ studentId, asParent, viewer }: { studentId: string
   const exams = p.examResults.filter((e) => e.studentId === studentId).sort((a, b) => a.date.localeCompare(b.date));
   const notes = p.notes.filter((n) => n.studentId === studentId).sort((a, b) => b.date.localeCompare(a.date));
 
+  const gradeTrend = useMemo(
+    () => [...grades].reverse().map((g) => ({ date: g.date, value: g.value, label: g.topic })),
+    [grades],
+  );
+  const examTrend = exams.map((e) => ({ date: e.date, value: Math.round((e.points / e.maxPoints) * 100), label: e.examCode }));
+
   if (!student) return <p>Няма данни за ученика.</p>;
 
   const avg = grades.length ? grades.reduce((s, g) => s + g.value, 0) / grades.length : null;
@@ -45,6 +56,13 @@ export function StudentView({ studentId, asParent, viewer }: { studentId: string
 
   return (
     <div className="space-y-6">
+      {/* Видимо само при печат */}
+      <div className="print-only mb-2 border-b border-ink/20 pb-3">
+        <p className="text-lg font-bold">{ACADEMY.fullName} — справка от „Дневник“</p>
+        <p className="text-sm">
+          Дата: {formatDate(todayLocal())} · {ACADEMY.address.city}, {ACADEMY.address.district} · {ACADEMY.email}
+        </p>
+      </div>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-sm font-semibold text-muted">{asParent ? `Родител: ${viewer} · профил на детето` : "Моят профил"}</p>
@@ -59,6 +77,23 @@ export function StudentView({ studentId, asParent, viewer }: { studentId: string
             {asParent && <Badge tone="amber">Само за четене</Badge>}
           </div>
         </div>
+        <Button
+          variant="secondary"
+          className="no-print"
+          onClick={() => {
+            try {
+              window.print();
+            } catch {
+              /* печатът е блокиран в тази среда */
+            }
+          }}
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+            <path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2" />
+            <rect x="6" y="14" width="12" height="7" rx="1" />
+          </svg>
+          Печат на справка
+        </Button>
       </div>
 
       {/* Ключови показатели */}
@@ -73,13 +108,32 @@ export function StudentView({ studentId, asParent, viewer }: { studentId: string
           },
           { k: String(notes.length), l: "Напътствия", sub: notes[0] ? `последно ${formatDate(notes[0].date)}` : "—" },
         ].map((x, i) => (
-          <motion.div key={x.l} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} className={cn("rounded-3xl p-5 shadow-soft", i === 0 ? "bg-violet text-white" : "bg-white ring-1 ring-ink/5")}>
+          <div key={x.l} className={cn("rounded-3xl p-5 shadow-soft", i === 0 ? "bg-violet text-on-violet" : "bg-card ring-1 ring-ink/5")}>
             <p className={cn("text-sm font-semibold", i === 0 ? "text-on-violet-muted" : "text-muted")}>{x.l}</p>
             <p className="num mt-1 text-4xl font-bold">{x.k}</p>
             <p className={cn("mt-1 text-sm", i === 0 ? "text-on-violet-muted" : "text-muted")}>{x.sub}</p>
-          </motion.div>
+          </div>
         ))}
       </div>
+
+      <GoalPath student={student} grades={grades} notes={notes} groups={groups} />
+
+      <PortalCard title="Развитие" className="print-avoid-break">
+        <div className="grid gap-8 lg:grid-cols-2">
+          <TrendChart points={gradeTrend} min={2} max={6} ticks={[2, 3, 4, 5, 6]} title="Оценки (хронологично)" />
+          <TrendChart
+            points={examTrend}
+            min={0}
+            max={100}
+            ticks={[0, 25, 50, 75, 100]}
+            unit="%"
+            color="#6f8f1f"
+            title="Пробни изпити и тестове (% от максимума)"
+          />
+        </div>
+      </PortalCard>
+
+      {!asParent && <PracticeTask grade={student.grade} />}
 
       <div className="grid gap-6 xl:grid-cols-[1.3fr_1fr]">
         <PortalCard title="Седмичен график">
@@ -90,7 +144,7 @@ export function StudentView({ studentId, asParent, viewer }: { studentId: string
                 <div key={d} className={cn("flex min-h-28 flex-col gap-1.5 rounded-2xl p-2", items.length ? "bg-lilac" : "bg-paper")}>
                   <p className="text-center text-xs font-bold text-muted">{d.slice(0, 3)}</p>
                   {items.map(({ g, s }) => (
-                    <div key={g.id + s.from} className="rounded-xl bg-white p-1.5 text-center shadow-soft">
+                    <div key={g.id + s.from} className="rounded-xl bg-card p-1.5 text-center shadow-soft">
                       <p className="num text-[11px] font-bold text-violet">
                         {s.from}–{s.to}
                       </p>
@@ -133,9 +187,9 @@ export function StudentView({ studentId, asParent, viewer }: { studentId: string
         <PortalCard
           title="Оценки"
           action={
-            <div className="flex flex-wrap gap-1">
+            <div className="no-print flex flex-wrap gap-1">
               {(["всички", "текуща", "контролна", "домашна"] as const).map((k) => (
-                <button key={k} onClick={() => setGradeFilter(k)} aria-pressed={gradeFilter === k} className={cn("min-h-9 rounded-full px-3 text-xs font-semibold capitalize", gradeFilter === k ? "bg-violet text-white" : "bg-paper text-muted hover:text-violet")}>
+                <button key={k} onClick={() => setGradeFilter(k)} aria-pressed={gradeFilter === k} className={cn("min-h-9 rounded-full px-3 text-xs font-semibold capitalize", gradeFilter === k ? "bg-violet text-on-violet" : "bg-paper text-muted hover:text-violet")}>
                   {k}
                 </button>
               ))}
@@ -181,7 +235,7 @@ export function StudentView({ studentId, asParent, viewer }: { studentId: string
                     {e.breakdown.map((b) => (
                       <div key={b.label} className="flex items-center gap-3 text-sm">
                         <span className="w-16 shrink-0 text-muted">{b.label}</span>
-                        <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-white">
+                        <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-card">
                           <motion.div initial={{ width: 0 }} animate={{ width: `${(b.points / b.max) * 100}%` }} transition={{ duration: 0.8 }} className="h-full rounded-full bg-violet" />
                         </div>
                         <span className="num w-14 text-right font-semibold">
