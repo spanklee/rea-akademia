@@ -246,3 +246,82 @@ export interface PortalData {
   examResults: ExamResult[];
   notes: TeacherNote[];
 }
+
+// ——— Архив на уроците ———
+
+/** „live“ — в момента се провежда; „processing“ — записът се обработва; „ready“ — записът е наличен. */
+export type LessonStatus = "live" | "processing" | "ready";
+
+export type MaterialKind = "board" | "worksheet" | "homework";
+
+export interface LessonMaterial {
+  id: string;
+  kind: MaterialKind;
+  title: string;
+  description: string;
+  /** Път спрямо public/ (напр. „uroci/l-0107-06/dyska.jpg“). Файлът може още да липсва — UI показва заместител. */
+  file: string;
+  format: "PDF" | "JPG" | "PNG";
+  sizeBytes: number;
+}
+
+export interface Lesson {
+  id: string;
+  /** Id на курса от data/courses.ts — същият, който връща lib/catalog.ts (CatalogItem.courseId). */
+  courseId: string;
+  /** Код на групата (напр. „01-07“), ако урокът е само за една група от курса. */
+  groupCode?: string;
+  date: string; // YYYY-MM-DD
+  startTime: string; // „09:00“
+  title: string;
+  topic: string;
+  summary: string;
+  status: LessonStatus;
+  /** Адрес на записа. null, докато няма свързана видео платформа или записът не е готов. */
+  videoUrl: string | null;
+  durationMin: number;
+  /** Кратки записки от урока (показват се в таба „Материали и записки“). */
+  notes: string[];
+  materials: LessonMaterial[];
+  teacher: string;
+}
+
+// ——— Задачи и домашни „За следващия път“ ———
+
+export type AssignmentStatus = "assigned" | "submitted" | "reviewed";
+export type AssignmentScope = "individual" | "course";
+
+export interface AssignmentAttachment {
+  id: string;
+  kind: "pdf" | "image" | "link" | "note";
+  label: string;
+  /** Път спрямо public/ (pdf/image) — може да липсва; UI показва заместител. */
+  file?: string;
+  /** Външен или вътрешен адрес (kind = "link"). */
+  url?: string;
+  /** Текст на бележката (kind = "note"). */
+  text?: string;
+  sizeBytes?: number;
+}
+
+export interface Assignment {
+  id: string;
+  /** Общ идентификатор, когато задачата е дадена на целия курс (по един запис на ученик). */
+  batchId: string;
+  studentId: string;
+  /** Id на курса от каталога; за групи без курс в каталога — „group:<id>“. */
+  courseId: string;
+  groupId: string;
+  dueDate: string; // YYYY-MM-DD
+  topic: string;
+  title: string;
+  instructions: string;
+  attachments: AssignmentAttachment[];
+  scope: AssignmentScope;
+  status: AssignmentStatus;
+  createdAt: string;
+  createdBy: string;
+  submittedAt?: string;
+  submission?: { fileName?: string; sizeBytes?: number; note?: string };
+  teacherComment?: string;
+}
