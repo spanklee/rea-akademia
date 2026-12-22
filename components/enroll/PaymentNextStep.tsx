@@ -82,7 +82,7 @@ export function PaymentNextStep({ r }: { r: EnrollmentRequest }) {
       <p className="flex items-center gap-2 font-bold text-ink">
         <span
           aria-hidden
-          className={cn("size-2.5 rounded-full", step.tone === "ok" ? "bg-ok" : step.tone === "wait" ? "animate-pulse bg-violet" : "bg-[#7a8f2a]")}
+          className={cn("size-2.5 rounded-full", step.tone === "ok" ? "bg-ok" : step.tone === "wait" ? "animate-pulse bg-violet" : "bg-lime-chip-ink")}
         />
         {step.title}
       </p>

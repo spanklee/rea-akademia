@@ -24,14 +24,14 @@ import { TrendChart } from "./TrendChart";
 const DAYS: Session["day"][] = ["Понеделник", "Вторник", "Сряда", "Четвъртък", "Петък", "Събота", "Неделя"];
 
 export const MARK_TONE: Record<AttendanceMark, string> = {
-  присъства: "bg-mint text-[#1f5a35]",
-  закъснява: "bg-[#fbecc4] text-[#7a5a08]",
+  присъства: "bg-mint text-mint-chip-ink",
+  закъснява: "bg-soon-soft text-soon-ink",
   извинен: "bg-lilac text-violet-deep",
-  отсъства: "bg-[#fbe9ec] text-danger",
+  отсъства: "bg-overdue-soft text-danger",
 };
 
 function gradeTone(v: number) {
-  return v >= 5.5 ? "bg-ok text-white" : v >= 4.5 ? "bg-mint text-[#1f5a35]" : v >= 3.5 ? "bg-[#e6f2c4] text-[#4d5c1c]" : "bg-[#fbe9ec] text-danger";
+  return v >= 5.5 ? "bg-ok text-white" : v >= 4.5 ? "bg-mint text-mint-chip-ink" : v >= 3.5 ? "bg-lime-chip text-lime-chip-ink" : "bg-overdue-soft text-danger";
 }
 
 export function StudentView({ studentId, asParent, viewer }: { studentId: string; asParent?: boolean; viewer: string }) {
@@ -286,7 +286,7 @@ export function StudentView({ studentId, asParent, viewer }: { studentId: string
                         <div key={b.label} className="flex items-center gap-3 text-sm">
                           <span className="w-16 shrink-0 text-muted">{b.label}</span>
                           <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-card">
-                            <motion.div initial={{ width: 0 }} animate={{ width: `${(b.points / b.max) * 100}%` }} transition={{ duration: 0.8 }} className="h-full rounded-full bg-violet" />
+                            <motion.div data-print-bar="" style={{ "--final-w": `${(b.points / b.max) * 100}%` } as React.CSSProperties} initial={{ width: 0 }} animate={{ width: `${(b.points / b.max) * 100}%` }} transition={{ duration: 0.8 }} className="h-full rounded-full bg-violet" />
                           </div>
                           <span className="num w-14 text-right font-semibold">
                             {b.points}/{b.max}
@@ -318,7 +318,7 @@ export function StudentView({ studentId, asParent, viewer }: { studentId: string
                       <p className="mt-1 leading-relaxed">{n.review}</p>
                     </div>
                     <div className="rounded-2xl bg-lime-soft p-4">
-                      <p className="text-xs font-bold text-[#4d5c1c]">Напътствие</p>
+                      <p className="text-xs font-bold text-lime-chip-ink">Напътствие</p>
                       <p className="mt-1 leading-relaxed">{n.recommendation}</p>
                     </div>
                   </div>

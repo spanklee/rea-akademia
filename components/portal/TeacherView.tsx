@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Field, Input, Select, Textarea } from "@/components/ui/Field";
@@ -39,7 +39,8 @@ export function TeacherView({ user }: { user: PortalUser }) {
   const [toast, setToast] = useState<string | null>(null);
   const group = groups.find((g) => g.id === groupId);
   const courseIdForGroup = group ? courseIdForGroupCode(group.courseCode) : undefined;
-  const roster = useMemo(() => p.students.filter((s) => group?.studentIds.includes(s.id)), [p.students, group]);
+  // Малък списък — изчислява се директно (React Compiler мемоизира автоматично).
+  const roster = p.students.filter((s) => group?.studentIds.includes(s.id));
 
   const [date, setDate] = useState(todayLocal());
   const [marks, setMarks] = useState<Record<string, AttendanceMark>>({});
@@ -63,7 +64,7 @@ export function TeacherView({ user }: { user: PortalUser }) {
     const as = p.attendance.filter((a) => a.studentId === studentId && a.groupId === groupId);
     const avg = gs.length ? gs.reduce((s, g) => s + g.value, 0) / gs.length : null;
     const pct = as.length ? Math.round((as.filter((a) => a.mark === "присъства" || a.mark === "закъснява").length / as.length) * 100) : null;
-    const last = gs.sort((a, b) => b.date.localeCompare(a.date))[0];
+    const last = [...gs].sort((a, b) => b.date.localeCompare(a.date))[0];
     return { avg, pct, last };
   }
 
@@ -384,8 +385,8 @@ export function TeacherView({ user }: { user: PortalUser }) {
                         "inline-flex min-h-10 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold ring-1 transition-[background-color,transform] active:scale-[.97]",
                         on
                           ? t.tone === "plus"
-                            ? "bg-[#e3f2e9] text-[#24603c] ring-[#24603c]/40"
-                            : "bg-[#fbecc4] text-[#5c4306] ring-[#5c4306]/30"
+                            ? "bg-done-soft text-done-ink ring-done-ink/40"
+                            : "bg-soon-soft text-soon-ink ring-soon-ink/30"
                           : "bg-paper text-ink ring-ink/12 hover:ring-violet/40",
                       )}
                     >

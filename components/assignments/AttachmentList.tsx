@@ -1,5 +1,6 @@
 "use client";
 
+import { UnavailablePill } from "@/components/ui/Affordance";
 import { formatBytes } from "@/lib/format";
 import { asset } from "@/lib/paths";
 import { useAssetAvailable } from "@/lib/useAssetAvailable";
@@ -27,9 +28,7 @@ function FileItem({ a }: { a: AssignmentAttachment }) {
           Отвори
         </a>
       ) : (
-        <span className="inline-flex min-h-9 items-center rounded-full bg-lilac px-3 text-sm font-semibold text-ink-3" aria-disabled="true">
-          Няма файл
-        </span>
+        <UnavailablePill title="Файлът още не е качен" />
       )}
     </li>
   );

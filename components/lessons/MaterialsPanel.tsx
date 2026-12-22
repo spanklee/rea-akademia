@@ -1,5 +1,6 @@
 "use client";
 
+import { UnavailablePill } from "@/components/ui/Affordance";
 import { Badge } from "@/components/ui/Badge";
 import { ACADEMY } from "@/data/academy";
 import { cn, formatBytes } from "@/lib/format";
@@ -47,17 +48,17 @@ function MaterialRow({ m }: { m: LessonMaterial }) {
         </p>
       </div>
       {state === "ok" ? (
-        <a href={url} target="_blank" rel="noopener" className="inline-flex min-h-10 shrink-0 items-center rounded-full bg-card px-4 text-sm font-semibold text-violet-deep ring-1 ring-violet/30 hover:bg-lilac">
+        <a href={url} target="_blank" rel="noopener" className="inline-flex min-h-10 shrink-0 items-center rounded-full bg-card px-4 text-sm font-semibold text-violet-deep shadow-raised ring-1 ring-violet/30 transition-shadow hover:bg-lilac hover:shadow-raised-hover focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-(--focus-ring)">
           Отвори
         </a>
       ) : (
-        <span
-          className="inline-flex min-h-10 shrink-0 items-center rounded-full bg-lilac px-4 text-sm font-semibold text-ink-3"
-          aria-disabled="true"
-          title={state === "checking" ? "Проверка…" : `Файлът още не е качен. Въпроси: ${ACADEMY.email}`}
-        >
-          {state === "checking" ? "…" : "Няма файл"}
-        </span>
+        state === "checking" ? (
+          <span className="inline-flex min-h-10 shrink-0 items-center px-4 text-sm text-ink-3" aria-busy="true">
+            Проверка…
+          </span>
+        ) : (
+          <UnavailablePill title={`Файлът още не е качен. Въпроси: ${ACADEMY.email}`} />
+        )
       )}
     </li>
   );

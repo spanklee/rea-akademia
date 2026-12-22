@@ -22,7 +22,7 @@ export function AssistantTeaser() {
         <p className="mt-0.5 text-[15px] text-ink-3">Бърза ориентация по курсове, цени и записване — с отговори от официалните данни на академията.</p>
         <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Примерни въпроси">
           {EXAMPLES.map((q) => (
-            <li key={q} className="rounded-full bg-card px-3 py-1 text-xs text-ink-3 ring-1 ring-ink/8">
+            <li key={q} className="chip rounded-full px-3 py-1 text-xs text-ink-3 shadow-flat">
               „{q}“
             </li>
           ))}
@@ -31,8 +31,12 @@ export function AssistantTeaser() {
       <button
         type="button"
         onClick={() => openNotify("ai-asistent")}
-        className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-card px-5 text-sm font-semibold text-violet-deep ring-1 ring-violet/30 hover:bg-lilac"
+        className="group inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-violet px-5 text-sm font-semibold text-on-violet shadow-raised transition-[transform,box-shadow,background-color] duration-200 hover:-translate-y-0.5 hover:bg-violet-press hover:shadow-raised-hover focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-(--focus-ring) active:translate-y-0 motion-reduce:hover:translate-y-0"
       >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden className="transition-transform group-hover:-rotate-12 motion-reduce:group-hover:rotate-0">
+          <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" />
+          <path d="M10 20a2 2 0 0 0 4 0" />
+        </svg>
         Уведоми ме
       </button>
     </aside>

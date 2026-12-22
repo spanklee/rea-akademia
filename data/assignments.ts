@@ -32,6 +32,22 @@ const courseHw = students.map<Assignment>((sid, i) => ({
 
 export const DEMO_ASSIGNMENTS: Assignment[] = [
   {
+    id: "as-iva-ineq",
+    batchId: "b-iva-ineq",
+    studentId: "s-iva",
+    courseId: COURSE,
+    groupId: "g-0107",
+    dueDate: "2026-12-20",
+    topic: "Неравенства",
+    title: "Индивидуално: довърши неравенствата от 6 дек",
+    instructions: "Задачи 4–6 от работния лист за неравенства. Отбележи всеки отговор на числова ос.",
+    attachments: [{ id: "a1", kind: "note", label: "Напомняне", text: "При деление на отрицателно число обръщаш знака." }],
+    scope: "individual",
+    status: "assigned",
+    createdAt: "2026-12-06T12:30:00.000Z",
+    createdBy: DEMO_TEACHER,
+  },
+  {
     id: "as-iva-units",
     batchId: "b-iva-units",
     studentId: "s-iva",

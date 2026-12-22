@@ -1,8 +1,8 @@
 "use client";
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from "react";
-import { Color, InstancedMesh, Object3D, PCFShadowMap, type Group, type Mesh, type WebGLRenderer } from "three";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from "react";
+import { Color, InstancedMesh, Object3D, PCFShadowMap, type Group, type Mesh } from "three";
 import type { SceneMode } from "./sceneModes";
 
 // Интерактивна 3D сцена с три режима: геометрия, вълна и симетрия.
@@ -192,12 +192,17 @@ function Rig({ mode, drag, onLowPerf }: { mode: SceneMode; drag: RefObject<{ x: 
   );
 }
 
-/** Предава рендерера навън, за да бъде освободен при демонтиране. */
-function RendererRef({ target }: { target: RefObject<WebGLRenderer | null> }) {
+/** dispose при unmount: освобождава буферите и текстурите на рендерера (R3F освобождава контекста). */
+function Lifecycle({ onDispose }: { onDispose: () => void }) {
   const gl = useThree((s) => s.gl);
-  useEffect(() => {
-    target.current = gl;
-  }, [gl, target]);
+  useEffect(
+    () => () => {
+      onDispose();
+      gl.renderLists.dispose();
+      gl.dispose();
+    },
+    [gl, onDispose],
+  );
   return null;
 }
 
@@ -214,21 +219,9 @@ export default function HeroScene({
 }) {
   const drag = useRef({ x: 0, y: 0 });
   const pointer = useRef<{ x: number; y: number; t: number; moved: boolean } | null>(null);
-  const renderer = useRef<WebGLRenderer | null>(null);
   const disposed = useRef(false);
-
-  // dispose при unmount: освобождава буфери, текстури и WebGL контекста.
-  useEffect(() => {
-    disposed.current = false;
-    return () => {
-      disposed.current = true;
-      const gl = renderer.current;
-      if (gl) {
-        gl.renderLists.dispose();
-        gl.dispose();
-        gl.forceContextLoss();
-      }
-    };
+  const markDisposed = useCallback(() => {
+    disposed.current = true;
   }, []);
 
   return (
@@ -274,7 +267,7 @@ export default function HeroScene({
           });
         }}
       >
-        <RendererRef target={renderer} />
+        <Lifecycle onDispose={markDisposed} />
         {/* Fill: мек небесен/земен ambient */}
         <hemisphereLight args={[C.paper, C.mint, 0.75]} />
         {/* Key: топъл, мек, хвърля сенки */}

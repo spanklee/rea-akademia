@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { ActiveIndicator } from "@/components/ui/TabPills";
+import { Tilt } from "@/components/ui/Tilt";
 import { cn, formatDate } from "@/lib/format";
 import type { Lesson } from "@/types";
 
@@ -34,6 +36,7 @@ function LockNote({ className }: { className?: string }) {
 /** Фон на сцената: тъмна „дъска“ с фина сетка и ред от записките. */
 function Board({ lesson, children }: { lesson: Lesson; children: React.ReactNode }) {
   return (
+    <Tilt max={2.5}>
     <div className="relative aspect-video w-full overflow-hidden rounded-[var(--radius-card)] bg-night text-white shadow-lift ring-1 ring-black/20">
       <div
         aria-hidden
@@ -45,6 +48,7 @@ function Board({ lesson, children }: { lesson: Lesson; children: React.ReactNode
       </p>
       {children}
     </div>
+    </Tilt>
   );
 }
 
@@ -66,7 +70,7 @@ export function VideoStage({ lesson, onShowMaterials }: { lesson: Lesson; onShow
             <button
               type="button"
               onClick={onShowMaterials}
-              className="mt-5 inline-flex min-h-11 items-center rounded-full bg-lime px-5 font-semibold text-on-lime hover:bg-[#a9c84e]"
+              className="mt-5 inline-flex min-h-11 items-center rounded-full bg-lime px-5 font-semibold text-on-lime hover:bg-lime-press"
             >
               Към материалите и записките
             </button>
@@ -84,8 +88,8 @@ function LiveStage({ lesson }: { lesson: Lesson }) {
     <Board lesson={lesson}>
       <div className="absolute left-4 top-4 inline-flex items-center gap-2 rounded-full bg-black/55 px-3 py-1.5 text-sm font-semibold">
         <span className="relative flex size-2.5" aria-hidden>
-          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#ff5a6e] opacity-75" />
-          <span className="relative inline-flex size-2.5 rounded-full bg-[#ff5a6e]" />
+          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-live opacity-75" />
+          <span className="relative inline-flex size-2.5 rounded-full bg-live" />
         </span>
         На живо от стаята
       </div>
@@ -122,10 +126,14 @@ function ReplayStage({ lesson }: { lesson: Lesson }) {
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<(typeof SPEEDS)[number]>(1);
   const last = useRef<number | null>(null);
+  const speedId = useId();
+  // Краят се извежда от t, а не се задава в updater-а: setT остава чиста функция.
+  const ended = t >= duration;
+  const running = playing && !ended;
 
   // Симулация на възпроизвеждане (няма реален видеофайл на този етап).
   useEffect(() => {
-    if (!playing) {
+    if (!running) {
       last.current = null;
       return;
     }
@@ -133,17 +141,16 @@ function ReplayStage({ lesson }: { lesson: Lesson }) {
       const now = performance.now();
       const dt = last.current == null ? 0 : (now - last.current) / 1000;
       last.current = now;
-      setT((x) => {
-        const n = x + dt * speed;
-        if (n >= duration) {
-          setPlaying(false);
-          return duration;
-        }
-        return n;
-      });
+      setT((x) => Math.min(duration, x + dt * speed));
     }, 250);
     return () => window.clearInterval(id);
-  }, [playing, speed, duration]);
+  }, [running, speed, duration]);
+
+  function toggle() {
+    if (running) return setPlaying(false);
+    if (ended) setT(0); // повторно пускане от началото
+    setPlaying(true);
+  }
 
   const pct = (t / duration) * 100;
 
@@ -152,11 +159,11 @@ function ReplayStage({ lesson }: { lesson: Lesson }) {
       <Board lesson={lesson}>
         <button
           type="button"
-          onClick={() => setPlaying((p) => !p)}
+          onClick={toggle}
           className="absolute inset-0 grid place-items-center"
-          aria-label={playing ? "Пауза" : "Пусни записа"}
+          aria-label={running ? "Пауза" : ended ? "Пусни отначало" : "Пусни записа"}
         >
-          {!playing && (
+          {!running && (
             <span className="grid size-16 place-items-center rounded-full bg-white/90 text-night shadow-lift transition-transform hover:scale-105 sm:size-20">
               <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
                 <path d="M8 5.5v13l11-6.5z" />
@@ -165,7 +172,7 @@ function ReplayStage({ lesson }: { lesson: Lesson }) {
           )}
         </button>
         <div className="pointer-events-none absolute left-4 top-4 rounded-full bg-black/55 px-3 py-1 text-xs font-semibold">
-          {playing ? "Възпроизвеждане (симулация)" : "Запис на урока"}
+          {running ? "Възпроизвеждане (симулация)" : ended ? "Записът приключи" : "Запис на урока"}
         </div>
         <LockNote className="pointer-events-none absolute right-4 top-4 rounded-full bg-black/55 px-3 py-1 text-white" />
 
@@ -180,17 +187,17 @@ function ReplayStage({ lesson }: { lesson: Lesson }) {
             onChange={(e) => setT(Number(e.target.value))}
             aria-label="Позиция в записа"
             aria-valuetext={`${clock(t)} от ${clock(duration)}`}
-            className="h-1.5 w-full cursor-pointer accent-[#b9d660]"
-            style={{ background: `linear-gradient(90deg,#b9d660 ${pct}%,rgb(255 255 255/.25) ${pct}%)` }}
+            className="h-1.5 w-full cursor-pointer accent-lime"
+            style={{ background: `linear-gradient(90deg,var(--color-lime) ${pct}%,rgb(255 255 255/.25) ${pct}%)` }}
           />
           <div className="flex items-center gap-3">
             <button
               type="button"
-              onClick={() => setPlaying((p) => !p)}
+              onClick={toggle}
               className="grid size-9 place-items-center rounded-full bg-white/15 hover:bg-white/25"
-              aria-label={playing ? "Пауза" : "Пусни"}
+              aria-label={running ? "Пауза" : "Пусни"}
             >
-              {playing ? (
+              {running ? (
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
                   <rect x="6" y="5" width="4" height="14" rx="1" />
                   <rect x="14" y="5" width="4" height="14" rx="1" />
@@ -211,21 +218,27 @@ function ReplayStage({ lesson }: { lesson: Lesson }) {
               {clock(t)} / {clock(duration)}
             </span>
             <span className="flex-1" />
-            <label className="sr-only" htmlFor={`spd-${lesson.id}`}>
-              Скорост
-            </label>
-            <select
-              id={`spd-${lesson.id}`}
-              value={speed}
-              onChange={(e) => setSpeed(Number(e.target.value) as (typeof SPEEDS)[number])}
-              className="num min-h-9 rounded-full bg-white/15 px-2 text-sm font-semibold text-white [&>option]:text-ink"
-            >
-              {SPEEDS.map((s) => (
-                <option key={s} value={s}>
-                  {s}×
-                </option>
-              ))}
-            </select>
+            <div role="radiogroup" aria-label="Скорост" className="inline-flex rounded-full bg-white/15 p-0.5">
+              {SPEEDS.map((v) => {
+                const on = v === speed;
+                return (
+                  <button
+                    key={v}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    onClick={() => setSpeed(v)}
+                    className={cn(
+                      "num relative min-h-8 rounded-full px-2.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-lime",
+                      on ? "text-night" : "text-white/80 hover:text-white",
+                    )}
+                  >
+                    {on && <ActiveIndicator layoutId={speedId} className="bg-white/90 shadow-none" />}
+                    <span className="relative">{v}×</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
       </Board>

@@ -36,6 +36,7 @@
   --color-lavender: #c3bff2;
   --color-lime: #b9d660;
   --color-on-lime: #20223f;
+  --color-lime-press: #a9c84e;
   --color-mint: #cbefd3;
   --color-sky: #d3f1f7;
 
@@ -48,13 +49,42 @@
   --color-danger: #b3344a;
   --color-ok: #2f7d4f;
 
+  /* Семантични състояния — единствено място за цветовете на статуси и срокове */
+  --color-live: #d93a55; /* урок на живо */
+  --color-live-soft: #fde8ec;
+  --color-overdue: #c0394f; /* просрочено / грешка */
+  --color-overdue-soft: #fbe9ec;
+  --color-overdue-ink: #9a2a3e;
+  --color-soon: #c88a24; /* предстои скоро (≤ 2 дни) */
+  --color-soon-soft: #fbecc4;
+  --color-soon-ink: #5c4306;
+  --color-done-soft: #e3f2e9; /* предадено / вярно / одобрено */
+  --color-done-ink: #24603c;
+  --color-info-soft: #e4e2fa; /* информативно / избрано */
+  --color-info-ink: #34357a;
+  --color-neutral-soft: #ebebf5;
+  --color-neutral-ink: #3d4063;
+  --color-lime-chip: #e6f2c4;
+  --color-lime-chip-ink: #40501a;
+  --color-mint-chip: #cbefd3;
+  --color-mint-chip-ink: #1a4f2e;
+
   /* Светлосенки: ambient (разсеяна) + key (насочена) + вътрешен отблясък по ръба */
   --shadow-ambient: 0 1px 2px rgb(32 34 63 / 0.05);
   --shadow-key: 0 10px 28px -12px rgb(32 34 63 / 0.14), 0 30px 60px -30px rgb(83 84 163 / 0.24);
   --shadow-key-lift: 0 16px 36px -14px rgb(32 34 63 / 0.18), 0 44px 80px -34px rgb(83 84 163 / 0.34);
   --shadow-highlight: inset 0 1px 0 rgb(255 255 255 / 0.7);
-  --shadow-soft: var(--shadow-highlight), var(--shadow-ambient), var(--shadow-key);
-  --shadow-lift: var(--shadow-highlight), var(--shadow-ambient), var(--shadow-key-lift);
+  /* Три нива повърхност (леко виолетово тонирани сенки):
+     flat   — записки и текст за четене (само тънък контур)
+     raised — карти с действие (shadow-soft е синоним)
+     float  — модали и активни табове (shadow-lift е синоним) */
+  --shadow-flat: inset 0 0 0 1px rgb(32 34 63 / 0.08);
+  --shadow-raised: var(--shadow-highlight), 0 1px 2px rgb(83 84 163 / 0.08), 0 6px 16px -6px rgb(83 84 163 / 0.18), 0 18px 32px -22px rgb(32 34 63 / 0.2);
+  --shadow-raised-hover: var(--shadow-highlight), 0 2px 4px rgb(83 84 163 / 0.1), 0 12px 24px -8px rgb(83 84 163 / 0.26), 0 26px 44px -24px rgb(32 34 63 / 0.26);
+  --shadow-float: var(--shadow-highlight), 0 2px 6px rgb(83 84 163 / 0.12), 0 24px 48px -16px rgb(83 84 163 / 0.32), 0 48px 90px -40px rgb(32 34 63 / 0.34);
+  --shadow-float-sm: 0 1px 2px rgb(83 84 163 / 0.14), 0 6px 14px -4px rgb(83 84 163 / 0.3);
+  --shadow-soft: var(--shadow-raised);
+  --shadow-lift: var(--shadow-float);
   /* „Хартия“: лист върху бюро — две меки сенки и лек топъл ръб */
   --shadow-paper: 0 1px 0 rgb(255 255 255 / 0.9) inset, 0 1px 1px rgb(60 50 30 / 0.06), 0 6px 14px -6px rgb(60 50 30 / 0.12),
     0 24px 48px -24px rgb(32 34 63 / 0.22);
@@ -124,6 +154,29 @@
   --shadow-key: 0 12px 30px -12px rgb(0 0 0 / 0.55), 0 30px 60px -30px rgb(0 0 0 / 0.6);
   --shadow-key-lift: 0 18px 40px -14px rgb(0 0 0 / 0.6), 0 44px 80px -30px rgb(0 0 0 / 0.65);
   --shadow-highlight: inset 0 1px 0 rgb(255 255 255 / 0.05);
+  --shadow-flat: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+  --shadow-raised: var(--shadow-highlight), 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 24px -10px rgb(0 0 0 / 0.55), 0 0 0 1px rgb(143 140 240 / 0.08);
+  --shadow-raised-hover: var(--shadow-highlight), 0 2px 4px rgb(0 0 0 / 0.45), 0 16px 32px -12px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(143 140 240 / 0.18);
+  --shadow-float: var(--shadow-highlight), 0 24px 48px -16px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(143 140 240 / 0.14);
+  --shadow-float-sm: 0 4px 12px -4px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(143 140 240 / 0.2);
+  --color-live: #ff7088;
+  --color-live-soft: #4a1d2a;
+  --color-overdue: #ff8a9c;
+  --color-overdue-soft: #4a1d26;
+  --color-overdue-ink: #ffb3bf;
+  --color-soon: #f0b84f;
+  --color-soon-soft: #43350f;
+  --color-soon-ink: #f6d58a;
+  --color-done-soft: #173a28;
+  --color-done-ink: #9fe0b8;
+  --color-info-soft: #2b2d57;
+  --color-info-ink: #d6d4ff;
+  --color-neutral-soft: #262848;
+  --color-neutral-ink: #c3c5dc;
+  --color-lime-chip: #2d3615;
+  --color-lime-chip-ink: #d7ec9c;
+  --color-mint-chip: #173a28;
+  --color-mint-chip-ink: #a9e8bf;
   --shadow-paper: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 8px 20px -8px rgb(0 0 0 / 0.6), 0 28px 50px -26px rgb(0 0 0 / 0.7);
   --surface-glass: rgb(27 29 56 / 0.95);
   --glow-a: rgb(143 140 240 / 0.16);
@@ -161,12 +214,35 @@
   --shadow-soft: 0 0 0 1px #000;
   --shadow-lift: 0 0 0 2px #000;
   --shadow-paper: 0 0 0 1px #000;
+  --shadow-flat: inset 0 0 0 1px #000;
+  --shadow-raised: 0 0 0 1px #000;
+  --shadow-raised-hover: 0 0 0 2px #000;
+  --shadow-float: 0 0 0 2px #000;
+  --shadow-float-sm: 0 0 0 2px #000;
+  --color-live: #b0001f;
+  --color-live-soft: #ffffff;
+  --color-overdue: #a1001d;
+  --color-overdue-soft: #ffffff;
+  --color-overdue-ink: #7a0016;
+  --color-soon-soft: #ffffff;
+  --color-soon-ink: #000000;
+  --color-done-soft: #ffffff;
+  --color-done-ink: #00441f;
+  --color-info-soft: #ffffff;
+  --color-info-ink: #000000;
+  --color-neutral-soft: #ffffff;
+  --color-neutral-ink: #000000;
+  --color-lime-chip: #ffffff;
+  --color-lime-chip-ink: #000000;
+  --color-mint-chip: #ffffff;
+  --color-mint-chip-ink: #000000;
   --surface-glass: #ffffff;
   --glow-a: transparent;
   --glow-b: transparent;
   --focus-ring: #000000;
 }
 :root[data-mode="contrast"] [class*="ring-"] { --tw-ring-color: #000; }
+:root[data-mode="contrast"] .chip { box-shadow: inset 0 0 0 1px #000; }
 :root[data-mode="contrast"] a:not([class*="rounded-full"]) { text-decoration: underline; text-underline-offset: 3px; }
 :root[data-mode="contrast"] .illustration { filter: contrast(1.25) saturate(1.2); }
 
@@ -228,6 +304,53 @@ time {
   .glass { background: var(--color-card); }
 }
 
+/* ——— Нива на повърхност ——— */
+@utility surface-flat {
+  background: var(--color-paper);
+  box-shadow: var(--shadow-flat);
+}
+@utility surface-raised {
+  background: var(--color-card);
+  box-shadow: var(--shadow-raised);
+}
+@utility surface-float {
+  background: var(--color-card);
+  box-shadow: var(--shadow-float);
+}
+
+/* Кликаема карта: видим hover контур, повдигане и силен фокус пръстен */
+@utility card-action {
+  cursor: pointer;
+  transition: box-shadow 0.2s var(--ease-out-soft), background-color 0.2s, transform 0.2s var(--ease-out-soft);
+  &:hover {
+    box-shadow: 0 0 0 1.5px color-mix(in oklab, var(--color-violet) 50%, transparent), var(--shadow-raised-hover);
+  }
+  &:active {
+    transform: translateY(1px);
+  }
+  &:focus-visible {
+    outline: 3px solid var(--focus-ring);
+    outline-offset: 3px;
+    box-shadow: 0 0 0 1.5px var(--color-violet), var(--shadow-raised-hover);
+  }
+}
+
+/* Неактивно / липсващо: пунктиран контур — веднага различимо от бутон */
+@utility pill-unavailable {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2.25rem;
+  padding-inline: 0.75rem;
+  border-radius: 9999px;
+  border: 1.5px dashed color-mix(in oklab, var(--color-ink-3) 55%, transparent);
+  color: var(--color-ink-3);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: not-allowed;
+  user-select: none;
+}
+
 /* „Хартиена“ повърхност — за анотирани задачи и справки */
 .paper {
   background: var(--color-card);
@@ -273,4 +396,13 @@ textarea { font-size: 16px; }
   /* Елементи със scroll-reveal, които не са влезли в изгледа, да се печатат видими */
   [style*="opacity"] { opacity: 1 !important; transform: none !important; }
   [class*="overflow-y-auto"] { max-height: none !important; overflow: visible !important; }
+  /* Крайни състояния на индикаторите — без празни кръгове и ленти на хартия */
+  [data-print-ring] { stroke-dashoffset: var(--final-offset) !important; }
+  [data-print-bar] { width: var(--final-w) !important; }
+  [data-print-ring],
+  [data-print-bar],
+  [role="progressbar"],
+  .chip { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  /* Tilt/паралакс никога не се печата наклонен */
+  [style*="rotateX"] { transform: none !important; }
 }

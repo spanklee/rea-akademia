@@ -90,6 +90,8 @@ export function Enrollment() {
   // Предварително попълване от ?code=…&pack=… (или резервния канал в sessionStorage).
   useEffect(() => {
     const { code, pack } = readEnrollHandoff();
+    // Еднократно четене на външен източник (URL/sessionStorage) след хидратация — не може при статичния рендер.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (code || pack) setForm((f) => ({ ...f, code: code ?? f.code, examCount: pack ?? f.examCount }));
   }, []);
 
@@ -103,6 +105,7 @@ export function Enrollment() {
     if (!checkout || !req) return;
     handledReturn.current = true;
     const exists = state.enrollments.some((e) => e.id === req);
+    /* eslint-disable react-hooks/set-state-in-effect -- еднократна обработка на връщането от Stripe (URL параметри) */
     if (checkout === "success") {
       const sessionId = sp.get("session_id") ?? undefined;
       if (exists) {
@@ -115,6 +118,7 @@ export function Enrollment() {
       if (exists) setDoneId(req);
       setNotice("Плащането с карта беше прекъснато. Заявката е запазена — можете да опитате отново или да платите по банков път.");
     }
+    /* eslint-enable react-hooks/set-state-in-effect */
     window.history.replaceState(null, "", window.location.pathname);
   }, [ready, state.enrollments, dispatch]);
 
@@ -567,7 +571,7 @@ export function Enrollment() {
                       ))}
                     </ul>
                     {IS_PREVIEW && (
-                      <p className="rounded-2xl bg-[#fbecc4] p-4 text-sm font-semibold text-[#5c4306]">
+                      <p className="rounded-2xl bg-soon-soft p-4 text-sm font-semibold text-soon-ink">
                         Това е статичен преглед без сървър: плащането ще бъде симулирано и няма да има реално таксуване.
                       </p>
                     )}
@@ -731,7 +735,7 @@ function DropSlot({
       }}
       className={cn(
         "relative flex min-h-48 flex-col rounded-3xl border-2 border-dashed p-5 transition-colors",
-        over ? "border-violet bg-lilac" : file ? "border-ok/50 bg-mint-soft" : error ? "border-danger/60 bg-[#fdf0f2]" : "border-ink/20 bg-paper",
+        over ? "border-violet bg-lilac" : file ? "border-ok/50 bg-mint-soft" : error ? "border-danger/60 bg-overdue-soft" : "border-ink/20 bg-paper",
       )}
     >
       <p className="font-bold text-ink">{label}</p>
@@ -745,7 +749,7 @@ function DropSlot({
                 {file.name}
               </p>
               {!disabled && progress == null && (
-                <button onClick={onClear} className="shrink-0 rounded-full px-2 py-1 text-xs font-semibold text-danger hover:bg-[#fdf0f2]" aria-label={`Премахни ${file.name}`}>
+                <button onClick={onClear} className="shrink-0 rounded-full px-2 py-1 text-xs font-semibold text-danger hover:bg-overdue-soft" aria-label={`Премахни ${file.name}`}>
                   Премахни
                 </button>
               )}

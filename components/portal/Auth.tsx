@@ -288,7 +288,7 @@ function DemoProfiles() {
             onClick={() => dispatch({ type: "login", userId: u.id })}
             className={cn(
               "group flex flex-col items-start rounded-3xl bg-card p-6 text-left shadow-soft ring-1 transition-shadow hover:shadow-lift",
-              u.role === "admin" ? "ring-[#e5c66b] hover:ring-[#d4ad3c]" : "ring-ink/8 hover:ring-violet/30",
+              u.role === "admin" ? "ring-soon/50 hover:ring-soon" : "ring-ink/8 hover:ring-violet/30",
             )}
           >
             <Illustration name={ROLE_ILL[u.role]} className="h-20 w-auto transition-transform group-hover:scale-105" />

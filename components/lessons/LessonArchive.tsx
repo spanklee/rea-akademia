@@ -3,6 +3,7 @@
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/Badge";
+import { ActionHint, LockIcon } from "@/components/ui/Affordance";
 import { Modal } from "@/components/ui/Modal";
 import { TabPills } from "@/components/ui/TabPills";
 import { cn, formatDate } from "@/lib/format";
@@ -18,14 +19,6 @@ import { VideoStage } from "./VideoStage";
 
 type ViewTab = "video" | "materials";
 
-function LockIcon() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden>
-      <rect x="5" y="11" width="14" height="9" rx="2" />
-      <path d="M8 11V8a4 4 0 0 1 8 0v3" />
-    </svg>
-  );
-}
 
 function LessonCard({ l, onOpen }: { l: Lesson; onOpen: () => void }) {
   const st = LESSON_STATUS[l.status];
@@ -35,8 +28,8 @@ function LessonCard({ l, onOpen }: { l: Lesson; onOpen: () => void }) {
         type="button"
         onClick={onOpen}
         className={cn(
-          "group flex w-full items-start gap-4 rounded-2xl p-4 text-left ring-1 transition-[box-shadow,background-color]",
-          l.status === "live" ? "bg-card shadow-soft ring-[#ff5a6e]/40" : "bg-paper ring-ink/8 hover:bg-card hover:shadow-soft",
+          "group card-action flex w-full items-start gap-4 rounded-2xl p-4 text-left",
+          l.status === "live" ? "surface-raised ring-2 ring-live/45" : "surface-flat hover:bg-card",
         )}
       >
         <time dateTime={l.date} className="num grid w-14 shrink-0 place-items-center rounded-xl bg-card py-2 text-center ring-1 ring-ink/8">
@@ -52,14 +45,12 @@ function LessonCard({ l, onOpen }: { l: Lesson; onOpen: () => void }) {
               {st.label}
             </Badge>
             <span className="inline-flex items-center gap-1 text-xs text-ink-3">
-              <LockIcon />
+              <LockIcon size={14} />
               Достъпно само за записаните в курса
             </span>
           </span>
         </span>
-        <span className="mt-1 text-ink-3 transition-transform group-hover:translate-x-0.5" aria-hidden>
-          →
-        </span>
+        <ActionHint kind="open" label={l.status === "live" ? "Влез" : "Отвори"} className="mt-0.5" />
       </button>
     </li>
   );
@@ -130,7 +121,7 @@ export function LessonArchive({ courseIds, groupCodes, title = "Архив на 
             {locked.map((c) => (
               <li key={c.courseId} className="flex items-center gap-3 rounded-2xl border border-dashed border-ink/20 bg-paper p-4">
                 <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-lilac text-ink-3">
-                  <LockIcon />
+                  <LockIcon size={14} />
                 </span>
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-semibold text-ink">{c.title}</span>

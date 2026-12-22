@@ -33,6 +33,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <link rel="icon" href={asset("brand/logo-mark.svg")} type="image/svg+xml" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
+        {/* Google Fonts през <link>: next/font изисква мрежа при build, а прегледът (CSP) позволява fonts.googleapis.com. */}
+        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
         <link
           rel="stylesheet"
           href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600&family=Raleway:wght@400;500;600;700;800&display=swap&subset=cyrillic"

@@ -1,8 +1,11 @@
 "use client";
 
+import { ActiveIndicator } from "@/components/ui/TabPills";
+import { Tilt } from "@/components/ui/Tilt";
 import dynamic from "next/dynamic";
 import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
+import { useClientValue, useIsClient, useMediaQuery } from "@/lib/useClient";
 import { ButtonLink } from "@/components/ui/Button";
 import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
 import { Illustration } from "@/components/ui/Illustration";
@@ -55,6 +58,10 @@ function hasWebGL(): boolean {
   }
 }
 
+function readForce3d(): boolean {
+  return new URLSearchParams(window.location.search).get("3d") === "1";
+}
+
 /** Слаб хардуер: малко ядра/памет или режим за пестене на данни. */
 function isLowEnd(): boolean {
   const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
@@ -69,33 +76,28 @@ const FACTS = [
 
 export function Hero() {
   const reduce = useReducedMotion();
-  const [use3d, setUse3d] = useState(false);
-  const [why, setWhy] = useState<string | null>(null);
   const [mode, setMode] = useState<SceneMode>("geometry");
-  // ?3d=1 — принудително 3D за тест (игнорира проверките за слаб хардуер и производителност).
-  const [force3d, setForce3d] = useState(false);
+  // Причина за преминаване към статичен изглед по време на работа (загубен контекст, бавни кадри).
+  const [runtimeFallback, setRuntimeFallback] = useState<string | null>(null);
   const { scrollY } = useScroll();
   const spiralY = useTransform(scrollY, [0, 800], [0, 160]);
   const spiralR = useTransform(scrollY, [0, 800], [0, 25]);
 
-  useEffect(() => {
-    const desktop = window.matchMedia("(min-width: 768px) and (pointer: fine)").matches;
-    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const gl = hasWebGL();
-    const force = new URLSearchParams(window.location.search).get("3d") === "1";
-    const low = !force && isLowEnd();
-    setForce3d(force);
-    setUse3d((desktop || force) && !calm && gl && !low);
-    setWhy(calm ? "намалено движение" : !gl ? "без WebGL" : low ? "пестене на ресурси" : !desktop ? null : null);
-  }, []);
+  // Възможностите на устройството се четат без setState в effect (useSyncExternalStore).
+  const desktop = useMediaQuery("(min-width: 768px) and (pointer: fine)");
+  const calm = useMediaQuery("(prefers-reduced-motion: reduce)");
+  const gl = useClientValue(hasWebGL, false);
+  // ?3d=1 — принудително 3D за тест (игнорира проверките за слаб хардуер и производителност).
+  const force3d = useClientValue(readForce3d, false);
+  const low = useClientValue(isLowEnd, false) && !force3d;
+  const isClient = useIsClient();
+  const use3d = isClient && (desktop || force3d) && !calm && gl && !low && !runtimeFallback;
+  const why = runtimeFallback ?? (!isClient ? null : calm ? "намалено движение" : !gl ? "без WebGL" : low ? "пестене на ресурси" : null);
 
   const cycle = useCallback(() => {
     setMode((m) => SCENE_MODES[(SCENE_MODES.findIndex((x) => x.id === m) + 1) % SCENE_MODES.length]!.id);
   }, []);
-  const fallTo2d = useCallback((reason: string) => {
-    setUse3d(false);
-    setWhy(reason);
-  }, []);
+  const fallTo2d = useCallback((reason: string) => setRuntimeFallback(reason), []);
 
   const caption = SCENE_MODES.find((m) => m.id === mode)?.caption ?? "";
 
@@ -149,9 +151,11 @@ export function Hero() {
                 <HeroScene mode={mode} onCycle={cycle} onContextLost={() => fallTo2d("загубен WebGL контекст")} onLowPerf={force3d ? undefined : () => fallTo2d("пестене на ресурси")} />
               </ErrorBoundary>
             ) : (
-              <button type="button" onClick={cycle} className="h-full w-full rounded-full" aria-label={`Смени режима на илюстрацията (сега: ${SCENE_MODES.find((m) => m.id === mode)?.label})`}>
-                <SceneFallback mode={mode} />
-              </button>
+              <Tilt max={3} className="h-full w-full">
+                <button type="button" onClick={cycle} className="h-full w-full rounded-full" aria-label={`Смени режима на илюстрацията (сега: ${SCENE_MODES.find((m) => m.id === mode)?.label})`}>
+                  <SceneFallback mode={mode} />
+                </button>
+              </Tilt>
             )}
           </div>
 
@@ -166,7 +170,7 @@ export function Hero() {
                   onClick={() => setMode(m.id)}
                   className={cn("relative min-h-10 rounded-full px-4 text-sm font-semibold transition-colors", mode === m.id ? "text-on-violet" : "text-ink-3 hover:text-violet-deep")}
                 >
-                  {mode === m.id && <motion.span layoutId="scene-mode" className="absolute inset-0 rounded-full bg-violet" transition={{ type: "spring", stiffness: 500, damping: 38 }} />}
+                  {mode === m.id && <ActiveIndicator layoutId="scene-mode" className="bg-violet" />}
                   <span className="relative">{m.label}</span>
                 </button>
               ))}

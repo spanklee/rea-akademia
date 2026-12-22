@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, type ReactNode } from "react";
 import { DEMO_ASSIGNMENTS } from "@/data/assignments";
 import { DEMO_PENDING_REVIEWS, DEMO_PORTAL, DEMO_USERS } from "@/data/demo-portal";
 import { load, remove, save } from "@/lib/persist";
@@ -193,15 +193,25 @@ interface Ctx {
 
 const StoreCtx = createContext<Ctx | null>(null);
 
-export function StoreProvider({ children }: { children: ReactNode }) {
-  const [state, rawDispatch] = useReducer(reducer, INITIAL);
-  const [hydrated, setHydrated] = useState(false);
+interface Root {
+  app: AppState;
+  hydrated: boolean;
+}
 
-  // Зареждане от localStorage след монтиране (статичният HTML се рендира без него).
+/** Обвивка: „hydrate“ зарежда данните и отбелязва hydrated в едно обновяване. */
+function rootReducer(r: Root, a: Action): Root {
+  if (a.type === "hydrate") return { app: reducer(r.app, a), hydrated: true };
+  return { ...r, app: reducer(r.app, a) };
+}
+
+export function StoreProvider({ children }: { children: ReactNode }) {
+  const [root, rawDispatch] = useReducer(rootReducer, { app: INITIAL, hydrated: false });
+  const { app: state, hydrated } = root;
+
+  // Синхронизация с външна система (localStorage) след монтиране — статичният HTML се рендира без нея.
   useEffect(() => {
     const saved = load<AppState | null>(KEY, null);
-    if (saved && saved.portal && Array.isArray(saved.enrollments)) rawDispatch({ type: "hydrate", state: saved });
-    setHydrated(true);
+    rawDispatch({ type: "hydrate", state: saved && saved.portal && Array.isArray(saved.enrollments) ? saved : INITIAL });
 
     const onStorage = (e: StorageEvent) => {
       if (!e.key || !e.key.endsWith(KEY)) return;

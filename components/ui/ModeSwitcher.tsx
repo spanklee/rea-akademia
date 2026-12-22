@@ -1,19 +1,20 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { cn } from "@/lib/format";
 import { applyMode, currentMode, MODES, type VisualMode } from "@/lib/mode";
 
 // Превключвател на визуалния режим: Дневен кабинет / Вечерен фокус / Висок контраст.
 export function ModeSwitcher({ className, compact }: { className?: string; compact?: boolean }) {
-  const [mode, setMode] = useState<VisualMode>("day");
-
-  useEffect(() => {
-    setMode(currentMode());
-    const on = (e: Event) => setMode((e as CustomEvent<VisualMode>).detail);
-    window.addEventListener("rea:mode", on);
-    return () => window.removeEventListener("rea:mode", on);
-  }, []);
+  // Режимът живее в <html data-mode> (външно състояние) — четем го чрез useSyncExternalStore.
+  const mode = useSyncExternalStore<VisualMode>(
+    (cb) => {
+      window.addEventListener("rea:mode", cb);
+      return () => window.removeEventListener("rea:mode", cb);
+    },
+    currentMode,
+    () => "day",
+  );
 
   return (
     <div role="radiogroup" aria-label="Визуален режим" className={cn("inline-flex items-center gap-0.5 rounded-full bg-lilac p-1", className)}>

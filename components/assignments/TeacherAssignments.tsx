@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useMemo, useState, type FormEvent } from "react";
+import { ActionHint } from "@/components/ui/Affordance";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Field, Input, Select, Textarea } from "@/components/ui/Field";
@@ -205,15 +206,15 @@ export function GroupAssignments({ group, roster }: { group: PortalGroup; roster
   return (
     <PortalCard title="Задачи за следващия път">
       {batches.length === 0 ? (
-        <p className="rounded-2xl bg-paper p-5 text-ink-3">Още няма дадени задачи на тази група.</p>
+        <p className="rounded-2xl p-5 text-ink-3 surface-flat">Още няма дадени задачи на тази група.</p>
       ) : (
         <ul className="space-y-2">
           {batches.map(({ first, items, submitted }) => {
             const isOpen = open === first.batchId;
             const d = daysUntil(first.dueDate, today);
             return (
-              <li key={first.batchId} className="rounded-2xl bg-paper ring-1 ring-ink/8">
-                <button type="button" onClick={() => setOpen(isOpen ? null : first.batchId)} aria-expanded={isOpen} className="flex w-full flex-wrap items-center gap-3 p-4 text-left">
+              <li key={first.batchId} className={cn("rounded-2xl", isOpen ? "surface-raised" : "surface-flat")}>
+                <button type="button" onClick={() => setOpen(isOpen ? null : first.batchId)} aria-expanded={isOpen} className="group card-action flex w-full flex-wrap items-center gap-3 rounded-2xl p-4 text-left">
                   <span className="min-w-0 flex-1">
                     <span className="block font-semibold text-ink">{first.title}</span>
                     <span className="num block text-sm text-ink-3">
@@ -223,6 +224,7 @@ export function GroupAssignments({ group, roster }: { group: PortalGroup; roster
                   <span className="num rounded-full bg-card px-3 py-1 text-sm font-semibold text-ink ring-1 ring-ink/8">
                     {submitted}/{items.length} предадени
                   </span>
+                  <ActionHint label="Ученици" open={isOpen} />
                 </button>
                 <AnimatePresence initial={false}>
                   {isOpen && (

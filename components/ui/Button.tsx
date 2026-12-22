@@ -10,8 +10,8 @@ const variants: Record<Variant, string> = {
   primary: "bg-violet text-on-violet shadow-soft hover:bg-violet-press hover:shadow-lift",
   secondary: "bg-card text-violet ring-1 ring-violet/25 shadow-soft hover:ring-violet/50 hover:shadow-lift",
   ghost: "text-violet hover:bg-lilac",
-  lime: "bg-lime text-on-lime shadow-soft hover:bg-[#a9c84e] hover:shadow-lift",
-  danger: "bg-card text-danger ring-1 ring-danger/30 hover:bg-[#fdf0f2]",
+  lime: "bg-lime text-on-lime shadow-soft hover:bg-lime-press hover:shadow-lift",
+  danger: "bg-card text-danger ring-1 ring-danger/30 hover:bg-overdue-soft",
 };
 const sizes: Record<Size, string> = {
   sm: "min-h-9 px-4 text-sm",

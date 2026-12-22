@@ -162,7 +162,7 @@ export function Packages() {
               </div>
             </dl>
           </div>
-          <a href={href("/zapisvane", { query: { pack: count } })} className="mt-6 inline-flex min-h-12 items-center justify-center rounded-full bg-lime font-semibold text-on-lime hover:bg-[#a9c84e]">
+          <a href={href("/zapisvane", { query: { pack: count } })} className="mt-6 inline-flex min-h-12 items-center justify-center rounded-full bg-lime font-semibold text-on-lime hover:bg-lime-press">
             Запиши се за пакет
           </a>
         </div>

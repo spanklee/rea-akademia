@@ -1,10 +1,12 @@
 "use client";
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { PortalCard } from "@/components/portal/PortalCard";
+import { ActionHint } from "@/components/ui/Affordance";
+import { TabPills } from "@/components/ui/TabPills";
 import { ASSIGNMENT_STATUS, assignmentsForStudent, canSubmit, daysUntil, dueLabel } from "@/lib/assignments";
 import { cn, formatBytes, formatDate, formatDateTime, todayLocal } from "@/lib/format";
 import { courseTitle } from "@/lib/lessons";
@@ -24,7 +26,7 @@ function DueBlock({ due, today, status }: { due: string; today: string; status: 
     <div
       className={cn(
         "num grid w-[4.5rem] shrink-0 place-items-center rounded-2xl py-2 text-center ring-1",
-        late ? "bg-[#fbe9ec] text-[#9a2a3e] ring-[#9a2a3e]/30" : soon ? "bg-[#fbecc4] text-[#5c4306] ring-[#5c4306]/25" : "bg-card text-ink ring-ink/8",
+        late ? "bg-overdue-soft text-overdue-ink ring-overdue-ink/30" : soon ? "bg-soon-soft text-soon-ink ring-soon-ink/25" : "bg-card text-ink ring-ink/8",
       )}
     >
       <span className="text-xl font-bold leading-none">{Number(due.slice(8, 10))}</span>
@@ -33,7 +35,7 @@ function DueBlock({ due, today, status }: { due: string; today: string; status: 
   );
 }
 
-function AssignmentCard({ a, today, defaultOpen = false }: { a: Assignment; today: string; defaultOpen?: boolean }) {
+function AssignmentCard({ a, today, defaultOpen = false, onSubmitted }: { a: Assignment; today: string; defaultOpen?: boolean; onSubmitted?: (title: string) => void }) {
   const { user, dispatch } = useStore();
   const reduce = useReducedMotion();
   const [open, setOpen] = useState(defaultOpen);
@@ -56,6 +58,7 @@ function AssignmentCard({ a, today, defaultOpen = false }: { a: Assignment; toda
       }
       dispatch({ type: "assignmentStatus", id: a.id, status: "submitted", submission });
       setFile(null);
+      onSubmitted?.(a.title);
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Неуспешно качване.");
     } finally {
@@ -64,21 +67,19 @@ function AssignmentCard({ a, today, defaultOpen = false }: { a: Assignment; toda
   }
 
   return (
-    <li className="rounded-2xl bg-paper ring-1 ring-ink/8">
-      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex w-full items-start gap-4 p-4 text-left">
+    <li className={cn("rounded-2xl transition-shadow", open ? "surface-raised" : "surface-flat")}>
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="group card-action flex w-full items-start gap-4 rounded-2xl p-4 text-left">
         <DueBlock due={a.dueDate} today={today} status={a.status} />
         <span className="min-w-0 flex-1">
           <span className="block font-semibold leading-snug text-ink">{a.title}</span>
           <span className="mt-0.5 block text-sm text-ink-3">{a.topic}</span>
           <span className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-3">
-            <Badge tone={st.tone}>{st.label}</Badge>
-            {a.status === "assigned" && <span className={cn("num font-semibold", d < 0 ? "text-danger" : "text-ink-3")}>{dueLabel(d)}</span>}
+            {a.status === "assigned" && d < 0 ? <Badge tone="danger">Просрочено</Badge> : <Badge tone={st.tone}>{st.label}</Badge>}
+            {a.status === "assigned" && <span className={cn("num font-semibold", d < 0 ? "text-overdue" : "text-ink-3")}>{dueLabel(d)}</span>}
             <span>{a.scope === "individual" ? "Лична задача" : "За целия курс"}</span>
           </span>
         </span>
-        <span className={cn("mt-1 text-ink-3 transition-transform", open && "rotate-180")} aria-hidden>
-          ▾
-        </span>
+        <ActionHint open={open} className="mt-0.5" />
       </button>
 
       <AnimatePresence initial={false}>
@@ -148,29 +149,89 @@ function AssignmentCard({ a, today, defaultOpen = false }: { a: Assignment; toda
   );
 }
 
+type Filter = "all" | "overdue" | "done";
+
 export function NextTimePanel({ studentId, readOnly }: { studentId: string; readOnly?: boolean }) {
   const { state, user } = useStore();
   const today = todayLocal();
   const { open, done } = useMemo(() => assignmentsForStudent(state.assignments, user, studentId, state.portal), [state.assignments, user, studentId, state.portal]);
+  const overdue = useMemo(() => open.filter((a) => daysUntil(a.dueDate, today) < 0), [open, today]);
+  const [filter, setFilter] = useState<Filter>("all");
   const [showDone, setShowDone] = useState(false);
+  const [confirm, setConfirm] = useState<string | null>(null);
+
+  // Дискретно потвърждение — изчезва само; таймерът се чисти при смяна/демонтиране.
+  useEffect(() => {
+    if (!confirm) return;
+    const t = window.setTimeout(() => setConfirm(null), 4500);
+    return () => window.clearTimeout(t);
+  }, [confirm]);
+
+  const list = filter === "overdue" ? overdue : filter === "done" ? done : open;
+  const empty =
+    filter === "overdue"
+      ? "Няма просрочени задачи. Браво!"
+      : filter === "done"
+        ? "Все още няма предадени задачи."
+        : "Няма задачи за следващия път. Новите задачи от преподавателя ще се появят тук.";
 
   return (
     <PortalCard title="За следващия път" action={readOnly ? <Badge tone="gray">Само за преглед</Badge> : undefined}>
-      {open.length === 0 ? (
-        <p className="rounded-2xl bg-paper p-5 text-[15px] text-ink-3">Няма задачи за следващия път. Новите задачи от преподавателя ще се появят тук.</p>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <TabPills<Filter>
+          size="sm"
+          label="Филтър на задачите"
+          value={filter}
+          onChange={setFilter}
+          items={[
+            { id: "all", label: <>Всички <span className="num opacity-70">{open.length}</span></> },
+            { id: "overdue", label: <>Просрочени <span className={cn("num", overdue.length ? "text-overdue" : "opacity-70")}>{overdue.length}</span></> },
+            { id: "done", label: <>Предадени <span className="num opacity-70">{done.length}</span></> },
+          ]}
+        />
+        <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold text-ink-3 shadow-flat" title="Няма сървър: предаванията и статусите се записват в localStorage на този браузър.">
+          <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-soon" />
+          Демо · промените остават само в този браузър
+        </span>
+      </div>
+
+      <div aria-live="polite" className="min-h-0">
+        <AnimatePresence>
+          {confirm && (
+            <motion.p
+              role="status"
+              initial={{ opacity: 0, y: -4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              className="mb-3 flex items-center gap-2 rounded-xl bg-done-soft px-3 py-2 text-sm font-semibold text-done-ink"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" aria-hidden>
+                <path d="M5 12.5l4.5 4.5L19 7.5" />
+              </svg>
+              Предадено: „{confirm}“. Преподавателят ще го види в своя изглед.
+            </motion.p>
+          )}
+        </AnimatePresence>
+      </div>
+
+      {list.length === 0 ? (
+        <p className="rounded-2xl p-5 text-[15px] text-ink-3 surface-flat">{empty}</p>
       ) : (
         <ul className="space-y-2.5">
-          {open.map((a, i) => (
-            <AssignmentCard key={a.id} a={a} today={today} defaultOpen={i === 0} />
+          {list.map((a, i) => (
+            <AssignmentCard key={a.id} a={a} today={today} defaultOpen={filter === "all" && i === 0} onSubmitted={setConfirm} />
           ))}
         </ul>
       )}
 
-      {done.length > 0 && (
+      {filter === "all" && done.length > 0 && (
         <div className="mt-5">
-          <button type="button" onClick={() => setShowDone((v) => !v)} aria-expanded={showDone} className="text-sm font-semibold text-violet-deep underline">
+          <Button size="sm" variant="secondary" onClick={() => setShowDone((v) => !v)} aria-expanded={showDone}>
             {showDone ? "Скрий предадените" : `Предадени и прегледани (${done.length})`}
-          </button>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" aria-hidden className={cn("transition-transform duration-200", showDone && "rotate-180")}>
+              <path d="M6 9l6 6 6-6" />
+            </svg>
+          </Button>
           {showDone && (
             <ul className="mt-3 space-y-2.5">
               {done.map((a) => (

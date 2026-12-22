@@ -20,7 +20,7 @@ export function CopyButton({ text, label = "Копирай", className }: { text
       onClick={copy}
       className={cn(
         "inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-sm font-semibold transition-colors",
-        state === "ok" ? "bg-mint text-ok" : state === "err" ? "bg-[#fbe9ec] text-danger" : "bg-lilac text-violet hover:bg-lavender",
+        state === "ok" ? "bg-mint text-ok" : state === "err" ? "bg-overdue-soft text-danger" : "bg-lilac text-violet hover:bg-lavender",
         className,
       )}
       aria-live="polite"

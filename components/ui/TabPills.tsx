@@ -1,8 +1,19 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { useId, type ReactNode } from "react";
 import { cn } from "@/lib/format";
+
+/**
+ * Споделен индикатор за активен таб/сегмент. С layoutId се плъзга между опциите;
+ * при prefers-reduced-motion е статичен (без layout анимация).
+ */
+export function ActiveIndicator({ layoutId, className }: { layoutId: string; className?: string }) {
+  const reduce = useReducedMotion();
+  const cls = cn("absolute inset-0 rounded-full bg-card shadow-float-sm", className);
+  if (reduce) return <span aria-hidden className={cls} />;
+  return <motion.span aria-hidden layoutId={layoutId} className={cls} transition={{ type: "spring", stiffness: 500, damping: 40 }} />;
+}
 
 // Табове с плъзгащ се индикатор (layout transition) — споделен компонент за дневника и формите.
 export function TabPills<T extends string>({
@@ -33,12 +44,12 @@ export function TabPills<T extends string>({
             aria-selected={on}
             onClick={() => onChange(it.id)}
             className={cn(
-              "relative rounded-full font-semibold transition-colors",
+              "relative rounded-full font-semibold transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-(--focus-ring)",
               size === "sm" ? "min-h-9 px-4 text-sm" : "min-h-10 px-5 text-sm",
               on ? "text-violet-deep" : "text-ink-3 hover:text-violet-deep",
             )}
           >
-            {on && <motion.span layoutId={layoutId} className="absolute inset-0 rounded-full bg-card shadow-soft" transition={{ type: "spring", stiffness: 500, damping: 40 }} />}
+            {on && <ActiveIndicator layoutId={layoutId} />}
             <span className="relative">{it.label}</span>
           </button>
         );

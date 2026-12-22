@@ -14,7 +14,7 @@ type Kind = "всички" | GradeRecord["kind"];
 type Sort = "слаби" | "нови";
 
 function tone(avg: number) {
-  return avg >= 5 ? "bg-[#e3f2e9] text-[#24603c]" : avg >= 4 ? "bg-[#e4e2fa] text-[#34357a]" : "bg-[#fbecc4] text-[#5c4306]";
+  return avg >= 5 ? "bg-done-soft text-done-ink" : avg >= 4 ? "bg-info-soft text-info-ink" : "bg-soon-soft text-soon-ink";
 }
 
 export function TopicOverview({ grades, roster }: { grades: GradeRecord[]; roster: Student[] }) {
@@ -83,7 +83,7 @@ export function TopicOverview({ grades, roster }: { grades: GradeRecord[]; roste
                     <span className="block font-semibold text-ink">{g.name}</span>
                     <span className="num block text-sm text-ink-3">
                       {g.list.length} оценки · последна {formatDate(g.last)}
-                      {g.low > 0 && <span className="font-semibold text-[#9a5a06]"> · {g.low} за повторение</span>}
+                      {g.low > 0 && <span className="font-semibold text-soon-ink"> · {g.low} за повторение</span>}
                     </span>
                   </span>
                   <span className={cn("text-ink-3 transition-transform", isOpen && "rotate-180")} aria-hidden>

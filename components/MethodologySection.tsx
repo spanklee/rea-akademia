@@ -54,7 +54,7 @@ export function MethodologySection() {
             <div className="relative">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <Badge tone="gray">{ANNOTATED_TASK.grade}</Badge>
-                <span className="num rounded-lg bg-[#fbe9ec] px-2.5 py-1 text-sm font-bold text-[#9a2a3e]">
+                <span className="num rounded-lg bg-overdue-soft px-2.5 py-1 text-sm font-bold text-overdue-ink">
                   {total} / {max} т.
                 </span>
               </div>
@@ -64,11 +64,11 @@ export function MethodologySection() {
               <div className="mt-6 grid gap-5 sm:grid-cols-2">
                 <div>
                   <p className="text-sm font-semibold text-ink-3">Решение на ученика</p>
-                  <div className="relative mt-2 rounded-2xl border-l-4 border-[#9a2a3e] bg-paper p-4">
+                  <div className="relative mt-2 rounded-2xl border-l-4 border-overdue-ink bg-paper p-4">
                     {ANNOTATED_TASK.student.map((l) => (
                       <p key={l} className="num font-serif text-2xl italic text-ink">
                         {l}
-                        <span className="ml-1 inline-block -rotate-6 font-sans text-base not-italic text-[#c0394f]" aria-label="грешка">
+                        <span className="ml-1 inline-block -rotate-6 font-sans text-base not-italic text-overdue" aria-label="грешка">
                           ✗
                         </span>
                       </p>

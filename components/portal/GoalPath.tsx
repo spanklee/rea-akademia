@@ -84,6 +84,8 @@ export function GoalPath({ student, grades, notes, groups }: { student: Student;
                 strokeWidth="9"
                 strokeLinecap="round"
                 strokeDasharray={2 * Math.PI * 32}
+                data-print-ring=""
+                style={{ "--final-offset": `${2 * Math.PI * 32 * (1 - progress / 100)}px` } as React.CSSProperties}
                 initial={{ strokeDashoffset: 2 * Math.PI * 32 }}
                 whileInView={{ strokeDashoffset: 2 * Math.PI * 32 * (1 - progress / 100) }}
                 viewport={{ once: true, amount: "some" }}
@@ -105,7 +107,9 @@ export function GoalPath({ student, grades, notes, groups }: { student: Student;
               </div>
               <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-lilac" role="progressbar" aria-label={t.name} aria-valuemin={0} aria-valuemax={100} aria-valuenow={t.pct ?? 0}>
                 <motion.div
-                  className={cn("h-full rounded-full", (t.pct ?? 0) >= 75 ? "bg-ok" : (t.pct ?? 0) >= 50 ? "bg-violet" : "bg-[#d98a2b]")}
+                  className={cn("h-full rounded-full", (t.pct ?? 0) >= 75 ? "bg-ok" : (t.pct ?? 0) >= 50 ? "bg-violet" : "bg-soon")}
+                  data-print-bar=""
+                  style={{ "--final-w": `${t.pct ?? 0}%` } as React.CSSProperties}
                   initial={{ width: 0 }}
                   whileInView={{ width: `${t.pct ?? 0}%` }}
                   viewport={{ once: true, amount: "some" }}

@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useMemo, useState, type FormEvent } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { tasksFor, type PracticeTask as Task } from "@/data/curriculum";
+import { tasksFor } from "@/data/curriculum";
 import { cn } from "@/lib/format";
 import type { Grade } from "@/types";
 import { PortalCard } from "./PortalCard";
@@ -79,9 +79,9 @@ export function PracticeTask({ grade }: { grade: Grade }) {
                   className={cn(
                     "num min-h-12 rounded-2xl px-4 text-left text-[16px] font-semibold ring-1 transition-[background-color,box-shadow,transform] active:scale-[.99]",
                     isCorrect
-                      ? "bg-[#e3f2e9] text-[#24603c] ring-[#24603c]/40"
+                      ? "bg-done-soft text-done-ink ring-done-ink/40"
                       : isWrong
-                        ? "bg-[#fbe9ec] text-[#9a2a3e] ring-[#9a2a3e]/40"
+                        ? "bg-overdue-soft text-overdue-ink ring-overdue-ink/40"
                         : picked
                           ? "bg-lavender-soft text-violet-deep ring-violet/50 shadow-soft"
                           : "bg-paper text-ink ring-ink/10 hover:ring-violet/40",

@@ -4,13 +4,13 @@ import { cn } from "@/lib/format";
 // Етикетите са „чипове“ с постоянни светли фонове и тъмен текст — четими във всички визуални режими.
 type Tone = "violet" | "lime" | "mint" | "gray" | "danger" | "ok" | "amber";
 const tones: Record<Tone, string> = {
-  violet: "bg-[#e4e2fa] text-[#34357a]",
-  lime: "bg-[#e6f2c4] text-[#40501a]",
-  mint: "bg-[#cbefd3] text-[#1a4f2e]",
-  gray: "bg-[#ebebf5] text-[#3d4063]",
-  danger: "bg-[#fbe9ec] text-[#9a2a3e]",
-  ok: "bg-[#e3f2e9] text-[#24603c]",
-  amber: "bg-[#fbecc4] text-[#5c4306]",
+  violet: "bg-info-soft text-info-ink",
+  lime: "bg-lime-chip text-lime-chip-ink",
+  mint: "bg-mint-chip text-mint-chip-ink",
+  gray: "bg-neutral-soft text-neutral-ink",
+  danger: "bg-overdue-soft text-overdue-ink",
+  ok: "bg-done-soft text-done-ink",
+  amber: "bg-soon-soft text-soon-ink",
 };
 
 export function Badge({ tone = "violet", children, className }: { tone?: Tone; children: ReactNode; className?: string }) {

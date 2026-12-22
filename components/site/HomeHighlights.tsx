@@ -135,7 +135,7 @@ export function HomeHighlights() {
               ))}
             </ol>
           </div>
-          <AppLink href={href("/zapisvane")} className="inline-flex min-h-13 items-center justify-center rounded-full bg-lime px-8 text-base font-bold text-on-lime hover:bg-[#a9c84e]">
+          <AppLink href={href("/zapisvane")} className="inline-flex min-h-13 items-center justify-center rounded-full bg-lime px-8 text-base font-bold text-on-lime hover:bg-lime-press">
             Започни записване
           </AppLink>
         </div>
