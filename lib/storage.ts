@@ -42,9 +42,17 @@ export async function uploadDocument(
   file: File,
   onProgress?: (pct: number) => void,
 ): Promise<UploadResult> {
+  return uploadAt(`${requestId}/${kind}-${safeName(file.name)}`, file, onProgress);
+}
+
+/** Качване на решение или материал към задача „За следващия път“ (папка assignments/ в същия bucket). */
+export async function uploadAssignmentFile(assignmentId: string, role: "solution" | "material", file: File, onProgress?: (pct: number) => void): Promise<UploadResult> {
+  return uploadAt(`assignments/${assignmentId}/${role}-${safeName(file.name)}`, file, onProgress);
+}
+
+async function uploadAt(path: string, file: File, onProgress?: (pct: number) => void): Promise<UploadResult> {
   const err = validateFile(file);
   if (err) throw new UploadError(err);
-  const path = `${requestId}/${kind}-${safeName(file.name)}`;
 
   if (STORAGE_MODE === "supabase") {
     // Supabase Storage REST: POST /storage/v1/object/{bucket}/{path}

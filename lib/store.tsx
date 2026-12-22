@@ -1,10 +1,13 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useState, type ReactNode } from "react";
+import { DEMO_ASSIGNMENTS } from "@/data/assignments";
 import { DEMO_PENDING_REVIEWS, DEMO_PORTAL, DEMO_USERS } from "@/data/demo-portal";
 import { load, remove, save } from "@/lib/persist";
 import type {
   AccountStatus,
+  Assignment,
+  AssignmentStatus,
   AttendanceMark,
   DocKind,
   DocStatus,
@@ -34,6 +37,7 @@ export interface AppState {
   reviews: PublicReview[];
   portal: PortalData;
   accounts: PortalUser[];
+  assignments: Assignment[];
   sessionUserId: string | null;
 }
 
@@ -45,6 +49,7 @@ const INITIAL: AppState = {
   reviews: DEMO_PENDING_REVIEWS,
   portal: DEMO_PORTAL,
   accounts: [],
+  assignments: DEMO_ASSIGNMENTS,
   sessionUserId: null,
 };
 
@@ -59,6 +64,14 @@ export type Action =
   | { type: "reviewStatus"; id: string; status: ReviewStatus }
   | { type: "register"; account: PortalUser; student?: Student; login: boolean }
   | { type: "accountStatus"; id: string; status: AccountStatus; groupIds?: string[] }
+  | { type: "assign"; items: Assignment[] }
+  | {
+      type: "assignmentStatus";
+      id: string;
+      status: AssignmentStatus;
+      submission?: Assignment["submission"];
+      teacherComment?: string;
+    }
   | { type: "login"; userId: string }
   | { type: "logout" }
   | { type: "grade"; record: GradeRecord }
@@ -72,6 +85,7 @@ function migrate(st: AppState): AppState {
     ...INITIAL,
     ...st,
     accounts: Array.isArray(st.accounts) ? st.accounts : [],
+    assignments: Array.isArray(st.assignments) ? st.assignments : DEMO_ASSIGNMENTS,
     enrollments: (st.enrollments ?? []).map((e) => ({
       ...e,
       paymentMethod: e.paymentMethod ?? "bank",
@@ -124,6 +138,23 @@ function reducer(s: AppState, a: Action): AppState {
       return {
         ...s,
         accounts: s.accounts.map((u) => (u.id === a.id ? { ...u, status: a.status, groupIds: a.groupIds ?? u.groupIds } : u)),
+      };
+    case "assign":
+      return { ...s, assignments: [...a.items, ...s.assignments] };
+    case "assignmentStatus":
+      return {
+        ...s,
+        assignments: s.assignments.map((x) =>
+          x.id === a.id
+            ? {
+                ...x,
+                status: a.status,
+                submission: a.submission ?? x.submission,
+                submittedAt: a.status === "submitted" ? new Date().toISOString() : x.submittedAt,
+                teacherComment: a.teacherComment ?? x.teacherComment,
+              }
+            : x,
+        ),
       };
     case "login":
       return { ...s, sessionUserId: a.userId };

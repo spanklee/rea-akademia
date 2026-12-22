@@ -7,6 +7,9 @@ import { Button } from "@/components/ui/Button";
 import { Illustration } from "@/components/ui/Illustration";
 import { COURSES } from "@/data/courses";
 import { codeVariants, normalize, priceRange, pricesByGrade } from "@/lib/catalog";
+import { lessonCount } from "@/lib/lessons";
+import { href } from "@/lib/paths";
+import { AssistantTeaser } from "@/components/ai/AssistantTeaser";
 import { cn, formatMoney } from "@/lib/format";
 import type { Course, CourseFormat, Grade, Subject } from "@/types";
 import { openNotify, Section, startEnrollment } from "./Section";
@@ -126,6 +129,21 @@ function CourseCard({ c }: { c: Course }) {
                       </li>
                     ))}
                   </ul>
+                )}
+                {lessonCount(c.id) > 0 && (
+                  <p className="flex items-start gap-2 rounded-xl bg-lavender-soft p-3 text-ink">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" className="shrink-0 text-violet-deep" aria-hidden>
+                      <rect x="5" y="11" width="14" height="9" rx="2" />
+                      <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+                    </svg>
+                    <span>
+                      Архив на уроците: <span className="num font-semibold">{lessonCount(c.id)}</span> урока със запис и материали — достъпни само за записаните в курса в{" "}
+                      <a href={href("/portal")} className="font-semibold text-violet-deep underline">
+                        „Дневник“
+                      </a>
+                      .
+                    </span>
+                  </p>
                 )}
                 <ul className="list-disc space-y-1 pl-5 text-muted">
                   {c.notes.map((n) => (
@@ -266,6 +284,8 @@ export function Courses() {
           </Chip>
         </div>
       </div>
+
+      <AssistantTeaser />
 
       <p className="mb-4 text-sm text-muted" aria-live="polite">
         {list.length === 1 ? "1 курс" : `${list.length} курса`} отговарят на филтрите

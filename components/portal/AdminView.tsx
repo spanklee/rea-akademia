@@ -32,6 +32,7 @@ type Tab = "заявки" | "акаунти" | "списъци" | "отзиви"
 
 function subjectName(id: string) {
   if (id.startsWith("konsultacia:")) return `Консултация · ${id.split(":")[1]}`;
+  if (id === "ai-asistent") return "Асистент „Рея“ (AI)";
   if (id.startsWith("course:")) return COURSES.find((c) => `course:${c.id}` === id)?.title ?? id;
   return FUTURE_SUBJECTS.find((s) => s.id === id)?.title ?? id;
 }

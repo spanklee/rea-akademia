@@ -14,6 +14,7 @@ import type { Grade } from "@/types";
 import { NOTIFY_EVENT, openNotify, Section } from "./Section";
 
 function subjectTitle(id: string): string {
+  if (id === "ai-asistent") return "Асистент „Рея“";
   if (id.startsWith("course:")) return COURSES.find((c) => `course:${c.id}` === id)?.title ?? "Курс";
   return FUTURE_SUBJECTS.find((s) => s.id === id)?.title ?? "Предмет";
 }

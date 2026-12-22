@@ -10,12 +10,15 @@ export function Modal({
   title,
   children,
   wide,
+  size,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
   children: ReactNode;
   wide?: boolean;
+  /** „xl“ — за видео и материали (до 960 px). */
+  size?: "xl";
 }) {
   const id = useId();
   const reduce = useReducedMotion();
@@ -67,7 +70,7 @@ export function Modal({
             aria-labelledby={id}
             className={cn(
               "relative max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl bg-card p-6 shadow-lift ring-1 ring-ink/10 sm:rounded-3xl sm:p-8",
-              wide ? "sm:max-w-3xl" : "sm:max-w-lg",
+              size === "xl" ? "sm:max-w-5xl" : wide ? "sm:max-w-3xl" : "sm:max-w-lg",
             )}
             initial={reduce ? false : { y: 40, opacity: 0, scale: 0.98 }}
             animate={{ y: 0, opacity: 1, scale: 1 }}

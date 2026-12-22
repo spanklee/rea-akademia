@@ -11,9 +11,10 @@ const cache = new Map<string, State>();
 
 export function useAssetAvailable(url: string): State {
   // В статичния преглед образците не се публикуват — не правим излишни заявки (и 404 в конзолата).
-  const [state, setState] = useState<State>(() => (IS_PREVIEW ? "missing" : (cache.get(url) ?? "checking")));
+  const skip = IS_PREVIEW || url === "about:blank";
+  const [state, setState] = useState<State>(() => (skip ? "missing" : (cache.get(url) ?? "checking")));
   useEffect(() => {
-    if (IS_PREVIEW) return;
+    if (skip) return;
     const known = cache.get(url);
     if (known && known !== "checking") {
       setState(known);
@@ -37,6 +38,6 @@ export function useAssetAvailable(url: string): State {
       alive = false;
       ctrl.abort();
     };
-  }, [url]);
+  }, [url, skip]);
   return state;
 }

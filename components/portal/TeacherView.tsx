@@ -8,6 +8,17 @@ import { Field, Input, Select, Textarea } from "@/components/ui/Field";
 import { TabPills } from "@/components/ui/TabPills";
 import { REVIEW_TEMPLATES } from "@/data/curriculum";
 import { TopicOverview } from "./TopicOverview";
+import { LessonArchive } from "@/components/lessons/LessonArchive";
+import { AssignDialog, GroupAssignments } from "@/components/assignments/TeacherAssignments";
+import { courseIdForGroupCode } from "@/lib/lessons";
+
+type TeacherViewTab = "group" | "entry" | "topics" | "lessons";
+const TEACHER_VIEWS: { id: TeacherViewTab; label: string }[] = [
+  { id: "group", label: "Група" },
+  { id: "entry", label: "Нанасяне" },
+  { id: "topics", label: "Преглед по тема" },
+  { id: "lessons", label: "Уроци" },
+];
 import { cn, formatDate, todayLocal, uid } from "@/lib/format";
 import { useStore } from "@/lib/store";
 import type { AttendanceMark, GradeRecord, PortalUser } from "@/types";
@@ -23,8 +34,11 @@ export function TeacherView({ user }: { user: PortalUser }) {
   const groups = p.groups.filter((g) => user.groupIds?.includes(g.id));
   const [groupId, setGroupId] = useState(groups[0]?.id ?? "");
   const [tab, setTab] = useState<Tab>("оценка");
+  const [view, setView] = useState<TeacherViewTab>("group");
+  const [assignOpen, setAssignOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const group = groups.find((g) => g.id === groupId);
+  const courseIdForGroup = group ? courseIdForGroupCode(group.courseCode) : undefined;
   const roster = useMemo(() => p.students.filter((s) => group?.studentIds.includes(s.id)), [p.students, group]);
 
   const [date, setDate] = useState(todayLocal());
@@ -154,6 +168,21 @@ export function TeacherView({ user }: { user: PortalUser }) {
         </div>
       </div>
 
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <TabPills label="Раздели" value={view} onChange={setView} items={TEACHER_VIEWS} />
+        {group && (
+          <Button onClick={() => setAssignOpen(true)}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden>
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            Качи задача за следващия път
+          </Button>
+        )}
+      </div>
+      {group && <AssignDialog open={assignOpen} onClose={() => setAssignOpen(false)} group={group} roster={roster} onDone={flash} />}
+
+      {view === "group" && (
+        <>
       <div className="grid gap-6 xl:grid-cols-[1.25fr_1fr]">
         <PortalCard title={`Списък на групата (${roster.length})`} action={group && <Badge tone="gray">{group.sessions.map((s) => `${s.day} ${s.from}–${s.to}`).join(", ")}</Badge>}>
           <div className="overflow-x-auto">
@@ -212,9 +241,11 @@ export function TeacherView({ user }: { user: PortalUser }) {
           )}
         </PortalCard>
       </div>
-
-      <TopicOverview grades={p.grades.filter((g) => g.groupId === groupId)} roster={roster} />
-
+          {group && <GroupAssignments group={group} roster={roster} />}
+        </>
+      )}
+      {view === "entry" && (
+        <>
       <PortalCard
         title="Нанасяне"
         action={
@@ -325,7 +356,21 @@ export function TeacherView({ user }: { user: PortalUser }) {
               </Field>
             </div>
             <fieldset className="md:col-span-2">
-              <legend className="mb-2 text-sm font-semibold text-ink">Бързи шаблони</legend>
+              <legend className="mb-2 flex w-full flex-wrap items-center justify-between gap-2 text-sm font-semibold text-ink">
+                <span>Бързи шаблони</span>
+                <button
+                  type="button"
+                  disabled
+                  aria-disabled="true"
+                  title="Скоро: AI ще предлага чернова на рецензията по оценките и бележките — вие я одобрявате."
+                  className="inline-flex min-h-8 cursor-not-allowed items-center gap-1.5 rounded-full bg-lilac px-3 text-xs font-semibold text-ink-3"
+                >
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+                    <path d="M12 3l1.8 4.6L18 9l-4.2 1.4L12 15l-1.8-4.6L6 9l4.2-1.4z" />
+                  </svg>
+                  Сглоби рецензия с AI · Скоро
+                </button>
+              </legend>
               <div className="flex flex-wrap gap-2">
                 {REVIEW_TEMPLATES.map((t) => {
                   const on = review.includes(t.review);
@@ -364,6 +409,14 @@ export function TeacherView({ user }: { user: PortalUser }) {
           </form>
         )}
       </PortalCard>
+        </>
+      )}
+      {view === "topics" && (
+        <>
+      <TopicOverview grades={p.grades.filter((g) => g.groupId === groupId)} roster={roster} />
+        </>
+      )}
+      {view === "lessons" && <LessonArchive courseIds={courseIdForGroup ? [courseIdForGroup] : []} groupCodes={group ? [group.courseCode] : undefined} title="Архив на уроците на групата" />}
 
       <AnimatePresence>
         {toast && (
