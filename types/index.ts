@@ -284,11 +284,22 @@ export interface Lesson {
   notes: string[];
   materials: LessonMaterial[];
   teacher: string;
+  /** Глави/ключови моменти на записа (секунди от началото). */
+  chapters?: LessonChapter[];
+}
+
+export interface LessonChapter {
+  at: number;
+  title: string;
 }
 
 // ——— Задачи и домашни „За следващия път“ ———
 
-export type AssignmentStatus = "assigned" | "submitted" | "reviewed";
+/** stuck = „Заседнах тук“: ученикът иска насока; не е провал и не се брои като пропусната задача. */
+export type AssignmentStatus = "assigned" | "stuck" | "submitted" | "reviewed";
+
+/** Тип грешка, маркиран от учителя при преглед (показва се на ученика и в „Карта на грешките“). */
+export type ErrorTag = "calc" | "units" | "condition" | "drawing" | "reasoning" | "notation";
 export type AssignmentScope = "individual" | "course";
 
 export interface AssignmentAttachment {
@@ -324,4 +335,27 @@ export interface Assignment {
   submittedAt?: string;
   submission?: { fileName?: string; sizeBytes?: number; note?: string };
   teacherComment?: string;
+  /** Маркирани от учителя типове грешки (само при „Прегледано“). */
+  errorTags?: ErrorTag[];
+  reviewedAt?: string;
+  /** „Чернова на мисълта“: къде ученикът е заседнал. */
+  stuckNote?: string;
+  stuckAt?: string;
+  /** Насока от учителя в отговор на „Заседнах тук“. */
+  guidance?: string;
+  guidanceAt?: string;
+}
+
+// ——— Одит (демо): кой и кога е променил статус ———
+
+export interface AuditEntry {
+  id: string;
+  at: string; // ISO
+  actor: string;
+  role?: Role | "система";
+  /** Кратко действие: „Задача → Предадено“, „Заявка → одобрена“… */
+  action: string;
+  /** Обект: заглавие на задача, име на ученик/родител… */
+  target: string;
+  kind: "assignment" | "enrollment" | "payment" | "document" | "account" | "review";
 }
