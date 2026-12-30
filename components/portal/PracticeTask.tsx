@@ -6,16 +6,27 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { tasksFor } from "@/data/curriculum";
 import { cn } from "@/lib/format";
-import type { Grade } from "@/types";
+import { ERROR_TAGS } from "@/lib/errorTags";
+import type { ErrorTag, Grade } from "@/types";
 import { PortalCard } from "./PortalCard";
 
 // Микро-интерактивна задача: избор или въвеждане на отговор и незабавно обяснение „защо“.
 
 type Result = { ok: boolean; why: string } | null;
 
-export function PracticeTask({ grade }: { grade: Grade }) {
+/** Най-близката задача до темата: точно съвпадение → обща първа дума → първата. */
+function startIndex(tasks: { topic: string }[], topic?: string): number {
+  if (!topic) return 0;
+  const exact = tasks.findIndex((t) => t.topic === topic);
+  if (exact >= 0) return exact;
+  const head = topic.split(/[\s—-]+/)[0]!.toLocaleLowerCase("bg");
+  const near = tasks.findIndex((t) => t.topic.toLocaleLowerCase("bg").startsWith(head));
+  return near >= 0 ? near : 0;
+}
+
+export function PracticeTask({ grade, focus, onClearFocus }: { grade: Grade; focus?: { topic: string; tag: ErrorTag } | null; onClearFocus?: () => void }) {
   const tasks = useMemo(() => tasksFor(grade), [grade]);
-  const [i, setI] = useState(0);
+  const [i, setI] = useState(() => startIndex(tasks, focus?.topic));
   const task = tasks[i % tasks.length]!;
   const [choice, setChoice] = useState<string | null>(null);
   const [value, setValue] = useState("");
@@ -59,6 +70,18 @@ export function PracticeTask({ grade }: { grade: Grade }) {
         </div>
       }
     >
+      {focus && (
+        <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl bg-overdue-soft px-3 py-2 text-sm text-overdue-ink">
+          <span className="font-semibold">Упражнение срещу „{ERROR_TAGS[focus.tag].label}“</span>
+          <span>· {focus.topic}</span>
+          {onClearFocus && (
+            <button type="button" onClick={onClearFocus} className="ml-auto rounded-full px-2 py-0.5 font-semibold underline-offset-2 hover:underline">
+              Всички задачи
+            </button>
+          )}
+          <span className="basis-full text-xs">{ERROR_TAGS[focus.tag].hint}</span>
+        </div>
+      )}
       <form onSubmit={check} className="space-y-4">
         <p className="text-[17px] leading-relaxed text-ink">{task.prompt}</p>
 

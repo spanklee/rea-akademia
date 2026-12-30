@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { CopyButton } from "@/components/ui/CopyButton";
 import { Modal } from "@/components/ui/Modal";
 import { TabPills } from "@/components/ui/TabPills";
+import { AuditLog } from "./AuditLog";
 import { ACADEMY } from "@/data/academy";
 import { COURSES } from "@/data/courses";
 import { FUTURE_SUBJECTS } from "@/data/content";
@@ -28,7 +29,7 @@ const STATUS_TONE: Record<EnrollmentStatus, "violet" | "amber" | "ok" | "danger"
 };
 const PAY_TONE: Record<PaymentStatus, "amber" | "ok" | "violet"> = { очаква: "amber", платено: "ok", в_проверка: "violet" };
 const DOC_TONE: Record<DocStatus, "gray" | "violet" | "ok" | "danger"> = { липсва: "gray", получен: "violet", одобрен: "ok", отказан: "danger" };
-type Tab = "заявки" | "акаунти" | "списъци" | "отзиви";
+type Tab = "заявки" | "акаунти" | "списъци" | "отзиви" | "одит";
 
 function subjectName(id: string) {
   if (id.startsWith("konsultacia:")) return `Консултация · ${id.split(":")[1]}`;
@@ -96,7 +97,7 @@ export function AdminView() {
         label="Раздели"
         value={tab}
         onChange={setTab}
-        items={(["заявки", "акаунти", "списъци", "отзиви"] as Tab[]).map((t) => ({
+        items={(["заявки", "акаунти", "списъци", "отзиви", "одит"] as Tab[]).map((t) => ({
           id: t,
           label: (
             <>
@@ -202,6 +203,8 @@ export function AdminView() {
           )}
         </PortalCard>
       )}
+
+      {tab === "одит" && <AuditLog />}
 
       {tab === "списъци" && (
         <PortalCard title={`Консултации и „Уведоми ме“ (${state.waitlist.length})`}>

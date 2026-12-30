@@ -39,6 +39,14 @@ function materials(id: string, topic: string): LessonMaterial[] {
   ];
 }
 
+/** Глави на записа: въведение, по една за всяка записка, самостоятелна работа и въпроси. */
+function chapters(s: Seed): { at: number; title: string }[] {
+  const total = (s.min ?? 210) * 60;
+  const inner = s.notes.map((n) => n.replace(/[.:]$/, ""));
+  const titles = ["Въведение и цел на урока", ...inner, "Самостоятелна работа", "Въпроси и задачи за вкъщи"];
+  return titles.map((title, i) => ({ at: Math.round((total * i) / titles.length / 10) * 10, title }));
+}
+
 interface Seed {
   date: string;
   start: string;
@@ -70,6 +78,7 @@ function build(courseId: string, groupCode: string, prefix: string, seeds: Seed[
       notes: s.notes,
       materials: materials(id, s.topic),
       teacher: TEACHER,
+      chapters: chapters(s),
     };
   });
 }

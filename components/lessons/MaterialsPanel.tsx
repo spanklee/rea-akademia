@@ -48,7 +48,7 @@ function MaterialRow({ m }: { m: LessonMaterial }) {
         </p>
       </div>
       {state === "ok" ? (
-        <a href={url} target="_blank" rel="noopener" className="inline-flex min-h-10 shrink-0 items-center rounded-full bg-card px-4 text-sm font-semibold text-violet-deep shadow-raised ring-1 ring-violet/30 transition-shadow hover:bg-lilac hover:shadow-raised-hover focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-(--focus-ring)">
+        <a href={url} target="_blank" rel="noopener" className="btn-tactile inline-flex min-h-10 shrink-0 items-center rounded-full bg-violet px-4 text-sm font-semibold text-on-violet focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-(--focus-ring)">
           Отвори
         </a>
       ) : (
@@ -68,7 +68,7 @@ export function MaterialsPanel({ lesson }: { lesson: Lesson }) {
   const kinds = (Object.keys(MATERIAL_KIND) as MaterialKind[]).sort((a, b) => MATERIAL_KIND[a].order - MATERIAL_KIND[b].order);
   return (
     <div className="grid gap-6 lg:grid-cols-[.85fr_1.15fr]">
-      <section aria-labelledby={`notes-${lesson.id}`} className="paper rounded-[var(--radius-card)] p-5">
+      <section aria-labelledby={`notes-${lesson.id}`} className="paper pattern-ruled rounded-[var(--radius-card)] p-5">
         <h3 id={`notes-${lesson.id}`} className="font-bold text-ink">
           Записки от урока
         </h3>

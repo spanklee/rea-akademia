@@ -14,9 +14,16 @@ export function canAccessStudentAssignments(user: PortalUser | null | undefined,
   return false;
 }
 
+/** Отговор с насока на „Заседнах тук“ и преглед — преподавателят на групата или администраторът. */
+export function canReview(user: PortalUser | null | undefined, a: Assignment, portal: PortalData): boolean {
+  if (!user || !isActive(user)) return false;
+  if (user.role === "admin") return true;
+  return user.role === "teacher" && !!user.groupIds?.includes(a.groupId) && portal.groups.some((g) => g.id === a.groupId);
+}
+
 /** Само ученикът предава; родителят вижда, без да променя. */
 export function canSubmit(user: PortalUser | null | undefined, a: Assignment): boolean {
-  return !!user && isActive(user) && user.role === "student" && user.studentId === a.studentId && a.status === "assigned";
+  return !!user && isActive(user) && user.role === "student" && user.studentId === a.studentId && (a.status === "assigned" || a.status === "stuck");
 }
 
 export function canAssignToGroup(user: PortalUser | null | undefined, group: PortalGroup): boolean {
@@ -33,9 +40,19 @@ export function assignmentsForStudent(all: Assignment[], user: PortalUser | null
   if (!canAccessStudentAssignments(user, studentId, portal)) return { open: [] as Assignment[], done: [] as Assignment[] };
   const mine = all.filter((a) => a.studentId === studentId);
   return {
-    open: mine.filter((a) => a.status === "assigned").sort((a, b) => a.dueDate.localeCompare(b.dueDate)),
-    done: mine.filter((a) => a.status !== "assigned").sort((a, b) => b.dueDate.localeCompare(a.dueDate)),
+    open: mine.filter((a) => isOpen(a)).sort((a, b) => a.dueDate.localeCompare(b.dueDate)),
+    done: mine.filter((a) => !isOpen(a)).sort((a, b) => b.dueDate.localeCompare(a.dueDate)),
   };
+}
+
+/** Отворена = предстои или „Заседнах тук“ (чака насока). */
+export function isOpen(a: Assignment): boolean {
+  return a.status === "assigned" || a.status === "stuck";
+}
+
+/** Просрочена само ако още е „Предстои“ — „Заседнах тук“ не се брои за провал. */
+export function isOverdue(a: Assignment, today: string): boolean {
+  return a.status === "assigned" && daysUntil(a.dueDate, today) < 0;
 }
 
 /** Дни до крайния срок (отрицателно = просрочено), по местна дата. */
@@ -52,8 +69,9 @@ export function dueLabel(days: number): string {
   return `след ${days} дни`;
 }
 
-export const ASSIGNMENT_STATUS: Record<AssignmentStatus, { label: string; tone: "amber" | "violet" | "ok" }> = {
+export const ASSIGNMENT_STATUS: Record<AssignmentStatus, { label: string; tone: "amber" | "violet" | "ok" | "gray" }> = {
   assigned: { label: "Предстои", tone: "amber" },
+  stuck: { label: "Заседнах · чака насока", tone: "gray" },
   submitted: { label: "Предадено", tone: "violet" },
   reviewed: { label: "Прегледано", tone: "ok" },
 };

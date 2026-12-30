@@ -3,12 +3,16 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, type ReactNode } from "react";
 import { DEMO_ASSIGNMENTS } from "@/data/assignments";
 import { DEMO_PENDING_REVIEWS, DEMO_PORTAL, DEMO_USERS } from "@/data/demo-portal";
+import { uid } from "@/lib/format";
+import { ASSIGNMENT_STATUS } from "@/lib/assignments";
 import { load, remove, save } from "@/lib/persist";
 import type {
   AccountStatus,
   Assignment,
   AssignmentStatus,
   AttendanceMark,
+  AuditEntry,
+  ErrorTag,
   DocKind,
   DocStatus,
   EnrollmentRequest,
@@ -38,8 +42,15 @@ export interface AppState {
   portal: PortalData;
   accounts: PortalUser[];
   assignments: Assignment[];
+  /** Одит списък (демо): кой и кога е променил статус на задача/заявка. Най-новите отгоре, до 200 записа. */
+  audit: AuditEntry[];
+  /** Версия на демо данните — при по-нова версия липсващите демо задачи се добавят към запазеното състояние. */
+  demoVersion?: number;
   sessionUserId: string | null;
 }
+
+const DEMO_VERSION = 2;
+const AUDIT_MAX = 200;
 
 const KEY = "state";
 
@@ -50,6 +61,8 @@ const INITIAL: AppState = {
   portal: DEMO_PORTAL,
   accounts: [],
   assignments: DEMO_ASSIGNMENTS,
+  audit: [],
+  demoVersion: DEMO_VERSION,
   sessionUserId: null,
 };
 
@@ -71,6 +84,9 @@ export type Action =
       status: AssignmentStatus;
       submission?: Assignment["submission"];
       teacherComment?: string;
+      errorTags?: ErrorTag[];
+      stuckNote?: string;
+      guidance?: string;
     }
   | { type: "login"; userId: string }
   | { type: "logout" }
@@ -81,11 +97,19 @@ export type Action =
 
 /** Допълва записи от по-стари версии (преди плащанията и акаунтите). */
 function migrate(st: AppState): AppState {
+  let assignments = Array.isArray(st.assignments) ? st.assignments : DEMO_ASSIGNMENTS;
+  if ((st.demoVersion ?? 1) < DEMO_VERSION) {
+    // Нови демо задачи (напр. прегледани с тагове за „Карта на грешките“) — без да се губят локалните промени.
+    const have = new Set(assignments.map((x) => x.id));
+    assignments = [...assignments, ...DEMO_ASSIGNMENTS.filter((x) => !have.has(x.id))];
+  }
   return {
     ...INITIAL,
     ...st,
+    demoVersion: DEMO_VERSION,
+    audit: Array.isArray(st.audit) ? st.audit : [],
     accounts: Array.isArray(st.accounts) ? st.accounts : [],
-    assignments: Array.isArray(st.assignments) ? st.assignments : DEMO_ASSIGNMENTS,
+    assignments,
     enrollments: (st.enrollments ?? []).map((e) => ({
       ...e,
       paymentMethod: e.paymentMethod ?? "bank",
@@ -152,6 +176,9 @@ function reducer(s: AppState, a: Action): AppState {
                 submission: a.submission ?? x.submission,
                 submittedAt: a.status === "submitted" ? new Date().toISOString() : x.submittedAt,
                 teacherComment: a.teacherComment ?? x.teacherComment,
+                ...(a.status === "reviewed" ? { reviewedAt: new Date().toISOString(), errorTags: a.errorTags ?? x.errorTags } : {}),
+                ...(a.status === "stuck" ? { stuckNote: a.stuckNote ?? x.stuckNote, stuckAt: new Date().toISOString() } : {}),
+                ...(a.guidance ? { guidance: a.guidance, guidanceAt: new Date().toISOString() } : {}),
               }
             : x,
         ),
@@ -180,6 +207,61 @@ function reducer(s: AppState, a: Action): AppState {
   }
 }
 
+// ——— Одит ———
+
+function actorOf(s: AppState): { actor: string; role?: AuditEntry["role"] } {
+  const u = [...DEMO_USERS, ...s.accounts].find((x) => x.id === s.sessionUserId);
+  return u ? { actor: u.name, role: u.role } : { actor: "Посетител на сайта", role: "система" };
+}
+
+/** Описание на действие за одит списъка; null = не се записва (напр. вход, оценки). */
+function describe(prev: AppState, a: Action): Omit<AuditEntry, "id" | "at" | "actor" | "role"> | null {
+  switch (a.type) {
+    case "assignmentStatus": {
+      const x = prev.assignments.find((i) => i.id === a.id);
+      if (!x) return null;
+      const who = prev.portal.students.find((st) => st.id === x.studentId)?.name;
+      const extra = a.errorTags?.length ? ` · тагове: ${a.errorTags.length}` : a.guidance ? " · с насока" : "";
+      return { kind: "assignment", action: `Задача → ${ASSIGNMENT_STATUS[a.status].label}${extra}`, target: `${x.title}${who ? ` (${who})` : ""}` };
+    }
+    case "assign":
+      return a.items.length ? { kind: "assignment", action: `Нова задача · ${a.items.length} ${a.items.length === 1 ? "ученик" : "ученици"}`, target: a.items[0]!.title } : null;
+    case "enroll":
+      return { kind: "enrollment", action: "Нова заявка за записване", target: `${a.request.studentName} · ${a.request.courseTitle}` };
+    case "enrollmentStatus": {
+      const e = prev.enrollments.find((i) => i.id === a.id);
+      return e ? { kind: "enrollment", action: `Заявка → ${a.status}`, target: `${e.studentName} · ${e.courseTitle}` } : null;
+    }
+    case "docStatus": {
+      const e = prev.enrollments.find((i) => i.id === a.id);
+      return e ? { kind: "document", action: `Документ „${a.kind}“ → ${a.status}`, target: e.studentName } : null;
+    }
+    case "payment": {
+      const e = prev.enrollments.find((i) => i.id === a.id);
+      return e ? { kind: "payment", action: `Плащане → ${a.status.replace("_", " ")}${a.mock ? " (демо)" : ""}`, target: `${e.studentName} · ${e.courseTitle}` } : null;
+    }
+    case "accountStatus": {
+      const u = prev.accounts.find((i) => i.id === a.id);
+      return u ? { kind: "account", action: `Профил → ${a.status}`, target: u.name } : null;
+    }
+    case "reviewStatus": {
+      const r = prev.reviews.find((i) => i.id === a.id);
+      return r ? { kind: "review", action: `Отзив → ${a.status}`, target: r.author } : null;
+    }
+    default:
+      return null;
+  }
+}
+
+function auditedReducer(s: AppState, a: Action): AppState {
+  const next = reducer(s, a);
+  if (next === s) return next;
+  const d = describe(s, a);
+  if (!d) return next;
+  const entry: AuditEntry = { id: uid("au"), at: new Date().toISOString(), ...actorOf(s), ...d };
+  return { ...next, audit: [entry, ...next.audit].slice(0, AUDIT_MAX) };
+}
+
 interface Ctx {
   state: AppState;
   /** true, след като състоянието е заредено от localStorage. Преди това UI показва неутрално зареждане. */
@@ -201,7 +283,7 @@ interface Root {
 /** Обвивка: „hydrate“ зарежда данните и отбелязва hydrated в едно обновяване. */
 function rootReducer(r: Root, a: Action): Root {
   if (a.type === "hydrate") return { app: reducer(r.app, a), hydrated: true };
-  return { ...r, app: reducer(r.app, a) };
+  return { ...r, app: auditedReducer(r.app, a) };
 }
 
 export function StoreProvider({ children }: { children: ReactNode }) {

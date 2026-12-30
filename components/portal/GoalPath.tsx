@@ -1,5 +1,6 @@
 "use client";
 
+import { portalNow } from "@/lib/demoClock";
 import { motion } from "framer-motion";
 import { useMemo, useState } from "react";
 import { TabPills } from "@/components/ui/TabPills";
@@ -14,7 +15,7 @@ import { PortalCard } from "./PortalCard";
 const DAY_INDEX: Record<string, number> = { Неделя: 0, Понеделник: 1, Вторник: 2, Сряда: 3, Четвъртък: 4, Петък: 5, Събота: 6 };
 
 function nextSession(groups: PortalGroup[]): { date: Date; label: string } | null {
-  const now = new Date();
+  const now = portalNow();
   let best: { date: Date; label: string } | null = null;
   for (const g of groups)
     for (const s of g.sessions) {

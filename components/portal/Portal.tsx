@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/Button";
 import { Logo } from "@/components/ui/Illustration";
 import { ModeSwitcher } from "@/components/ui/ModeSwitcher";
 import { can, isActive, ROLE_LABEL } from "@/lib/auth";
+import { DEMO_TODAY } from "@/lib/demoClock";
+import { formatDate } from "@/lib/format";
 import { href } from "@/lib/paths";
 import { useStore } from "@/lib/store";
 import { AdminView } from "./AdminView";
@@ -90,6 +92,15 @@ function PortalShell() {
               Изход
             </Button>
           </div>
+        </div>
+        <div className="mx-auto mt-2 flex max-w-[1340px] flex-wrap items-center gap-x-3 gap-y-1 rounded-full bg-soon-soft px-4 py-1.5 text-xs font-semibold text-soon-ink" role="note">
+          <span className="relative flex size-2" aria-hidden>
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-soon opacity-60 motion-reduce:hidden" />
+            <span className="relative inline-flex size-2 rounded-full bg-soon" />
+          </span>
+          Демо режим · без сървър — промените се пазят само в този браузър
+          <span className="num font-normal">· демо дата {formatDate(DEMO_TODAY)}</span>
+          <span className="font-normal">· смени профила горе, за да видиш другите роли</span>
         </div>
       </header>
 

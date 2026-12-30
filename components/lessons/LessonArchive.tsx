@@ -4,9 +4,14 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { ActionHint, LockIcon } from "@/components/ui/Affordance";
+import { CalendarButton } from "@/components/ui/CalendarButton";
 import { Modal } from "@/components/ui/Modal";
+import { CardArt, EmptyState } from "@/components/ui/NotebookArt";
+import { matches, SearchField } from "@/components/ui/SearchField";
 import { TabPills } from "@/components/ui/TabPills";
+import { portalNow, portalToday } from "@/lib/demoClock";
 import { cn, formatDate } from "@/lib/format";
+import { groupScheduleEvents, lessonEvent } from "@/lib/ics";
 import { canAccessCourseLessons, courseTitle, LESSON_STATUS, lessonsForCourse, lockedCourses } from "@/lib/lessons";
 import { useStore } from "@/lib/store";
 import type { Lesson } from "@/types";
@@ -22,21 +27,23 @@ type ViewTab = "video" | "materials";
 
 function LessonCard({ l, onOpen }: { l: Lesson; onOpen: () => void }) {
   const st = LESSON_STATUS[l.status];
+  const reduce = useReducedMotion();
   return (
-    <li>
+    <motion.li layout={reduce ? false : "position"} initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
       <button
         type="button"
         onClick={onOpen}
         className={cn(
-          "group card-action flex w-full items-start gap-4 rounded-2xl p-4 text-left",
+          "group card-action relative flex w-full items-start gap-4 overflow-hidden rounded-2xl p-4 text-left",
           l.status === "live" ? "surface-raised ring-2 ring-live/45" : "surface-flat hover:bg-card",
         )}
       >
-        <time dateTime={l.date} className="num grid w-14 shrink-0 place-items-center rounded-xl bg-card py-2 text-center ring-1 ring-ink/8">
+        {l.status === "live" && <CardArt kind="axes" tone="lime" className="opacity-80" />}
+        <time dateTime={l.date} className="num relative grid w-14 shrink-0 place-items-center rounded-xl bg-card py-2 text-center ring-1 ring-ink/8">
           <span className="text-lg font-bold leading-none text-ink">{Number(l.date.slice(8, 10))}</span>
           <span className="mt-1 text-[11px] font-semibold text-ink-3">{formatDate(l.date).split(" ")[1]}</span>
         </time>
-        <span className="min-w-0 flex-1">
+        <span className="relative min-w-0 flex-1">
           <span className="block font-semibold leading-snug text-ink group-hover:text-violet-deep">{l.title}</span>
           <span className="mt-0.5 block text-sm text-ink-3">{l.topic}</span>
           <span className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -50,9 +57,9 @@ function LessonCard({ l, onOpen }: { l: Lesson; onOpen: () => void }) {
             </span>
           </span>
         </span>
-        <ActionHint kind="open" label={l.status === "live" ? "Влез" : "Отвори"} className="mt-0.5" />
+        <ActionHint kind="open" label={l.status === "live" ? "Влез в часа" : "Отвори"} className={cn("relative mt-0.5", l.status === "live" && "bg-live text-on-live group-hover:bg-live group-hover:text-on-live")} />
       </button>
-    </li>
+    </motion.li>
   );
 }
 
@@ -60,6 +67,7 @@ export function LessonArchive({ courseIds, groupCodes, title = "Архив на 
   const { user, state } = useStore();
   const reduce = useReducedMotion();
   const [topic, setTopic] = useState("всички");
+  const [q, setQ] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
   const [tab, setTab] = useState<ViewTab>("video");
 
@@ -67,7 +75,9 @@ export function LessonArchive({ courseIds, groupCodes, title = "Архив на 
   const allowed = useMemo(() => courseIds.filter((id) => canAccessCourseLessons(user, id, state.portal)), [courseIds, user, state.portal]);
   const lessons = useMemo(() => allowed.flatMap((id) => lessonsForCourse(id, groupCodes)).sort((a, b) => (b.date + b.startTime).localeCompare(a.date + a.startTime)), [allowed, groupCodes]);
   const topics = useMemo(() => Array.from(new Set(lessons.map((l) => l.topic))), [lessons]);
-  const shown = topic === "всички" ? lessons : lessons.filter((l) => l.topic === topic);
+  const shown = (topic === "всички" ? lessons : lessons.filter((l) => l.topic === topic)).filter((l) => matches(q, l.title, l.topic, l.summary, ...l.notes));
+  const today = portalToday();
+  const myGroups = useMemo(() => state.portal.groups.filter((g) => groupCodes?.includes(g.courseCode) ?? false), [state.portal.groups, groupCodes]);
   const locked = useMemo(() => (user && user.role !== "admin" ? lockedCourses(user, state.portal) : []), [user, state.portal]);
   const open = lessons.find((l) => l.id === openId) ?? null;
 
@@ -80,37 +90,58 @@ export function LessonArchive({ courseIds, groupCodes, title = "Архив на 
     <PortalCard
       title={title}
       action={
-        topics.length > 1 ? (
-          <label className="flex items-center gap-2 text-sm text-ink-3">
-            <span>Тема</span>
-            <select value={topic} onChange={(e) => setTopic(e.target.value)} className="min-h-10 max-w-[60vw] rounded-full bg-paper px-3 text-sm font-semibold text-ink ring-1 ring-ink/12">
-              <option value="всички">Всички теми</option>
-              {topics.map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </select>
-          </label>
+        allowed.length > 0 ? (
+          <CalendarButton
+            label="Предстоящи в календар"
+            fileName="rea-uroci.ics"
+            events={() => [
+              ...lessons.filter((l) => l.date >= today && l.status === "live").map(lessonEvent),
+              ...myGroups.flatMap((g) => groupScheduleEvents(g, portalNow())),
+            ]}
+          />
         ) : undefined
       }
     >
       {allowed.length === 0 ? (
-        <p className="rounded-2xl bg-paper p-5 text-[15px] text-ink-3">
+        <EmptyState art="geometry" title={user?.role === "teacher" || user?.role === "admin" ? "Още няма архив" : "Архивът ще се появи след записването"}>
           {user?.role === "teacher" || user?.role === "admin"
             ? "Тази група още няма архив на уроците."
             : "Все още не сте записани в курс с архив на уроците. Уроците ще се появят тук след записването."}
-        </p>
+        </EmptyState>
       ) : (
         <>
-          <p className="mb-4 text-sm text-ink-3">
+          <p className="mb-3 text-sm text-ink-3">
             {allowed.map(courseTitle).join(" · ")} · <span className="num">{lessons.length}</span> урока
           </p>
-          <ul className="space-y-2.5">
-            {shown.map((l) => (
-              <LessonCard key={l.id} l={l} onOpen={() => openLesson(l)} />
-            ))}
-          </ul>
+          <div className="mb-4 flex flex-wrap items-center gap-3">
+            <SearchField value={q} onChange={setQ} label="Търсене в уроците" placeholder="Търси урок, тема или записка…" className="min-w-52 flex-1 sm:max-w-sm" />
+            {topics.length > 1 && (
+              <label className="flex items-center gap-2 text-sm text-ink-3">
+                <span>Тема</span>
+                <select value={topic} onChange={(e) => setTopic(e.target.value)} className="min-h-10 max-w-[60vw] rounded-full bg-card px-3 text-sm font-semibold text-ink ring-1 ring-ink/12">
+                  <option value="всички">Всички теми</option>
+                  {topics.map((t) => (
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </div>
+          {shown.length === 0 ? (
+            <EmptyState art="marginalia" title="Няма урок с това търсене">
+              Опитай с тема („триъгълници“) или дума от записките.
+            </EmptyState>
+          ) : (
+            <ul className="space-y-2.5">
+              <AnimatePresence initial={false} mode="popLayout">
+                {shown.map((l) => (
+                  <LessonCard key={l.id} l={l} onOpen={() => openLesson(l)} />
+                ))}
+              </AnimatePresence>
+            </ul>
+          )}
         </>
       )}
 

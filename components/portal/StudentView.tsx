@@ -5,13 +5,18 @@ import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { ACADEMY } from "@/data/academy";
-import { cn, formatDate, todayLocal } from "@/lib/format";
+import { cn, formatDate } from "@/lib/format";
 import { useStore } from "@/lib/store";
 import type { AttendanceMark, Session } from "@/types";
 import { PortalCard } from "./PortalCard";
 import { GoalPath } from "./GoalPath";
 import { PracticeTask } from "./PracticeTask";
 import { SocraticCard } from "@/components/ai/SocraticCard";
+import { ErrorLedger } from "./ErrorLedger";
+import { FamilyBriefing } from "./FamilyBriefing";
+import { assignmentsForStudent } from "@/lib/assignments";
+import { portalToday } from "@/lib/demoClock";
+import type { ErrorTag } from "@/types";
 import { LessonArchive } from "@/components/lessons/LessonArchive";
 import { TabPills } from "@/components/ui/TabPills";
 import { courseIdsForStudent, groupCodesForStudent } from "@/lib/lessons";
@@ -35,8 +40,13 @@ function gradeTone(v: number) {
 }
 
 export function StudentView({ studentId, asParent, viewer }: { studentId: string; asParent?: boolean; viewer: string }) {
-  const { state } = useStore();
+  const { state, user } = useStore();
   const p = state.portal;
+  const [practice, setPractice] = useState<{ topic: string; tag: ErrorTag } | null>(null);
+  const myAssignments = useMemo(() => {
+    const r = assignmentsForStudent(state.assignments, user, studentId, p);
+    return [...r.open, ...r.done];
+  }, [state.assignments, user, studentId, p]);
   const student = p.students.find((s) => s.id === studentId);
   const groups = p.groups.filter((g) => g.studentIds.includes(studentId));
   const [view, setView] = useState<View>("overview");
@@ -72,7 +82,7 @@ export function StudentView({ studentId, asParent, viewer }: { studentId: string
       <div className="print-only mb-2 border-b border-ink/20 pb-3">
         <p className="text-lg font-bold">{ACADEMY.fullName} — справка от „Дневник“</p>
         <p className="text-sm">
-          Дата: {formatDate(todayLocal())} · {ACADEMY.address.city}, {ACADEMY.address.district} · {ACADEMY.email}
+          Дата: {formatDate(portalToday())} · {ACADEMY.address.city}, {ACADEMY.address.district} · {ACADEMY.email}
         </p>
       </div>
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -107,6 +117,8 @@ export function StudentView({ studentId, asParent, viewer }: { studentId: string
           Печат на справка
         </Button>
       </div>
+
+      {asParent && <FamilyBriefing childName={student.name} grades={grades} attendance={att} assignments={myAssignments} groups={groups} />}
 
       {/* Ключови показатели */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -172,12 +184,22 @@ export function StudentView({ studentId, asParent, viewer }: { studentId: string
           </div>
         </PortalCard>
 
-        {!asParent && (
-          <div className="grid gap-6 xl:grid-cols-[1.15fr_.85fr]">
-            <PracticeTask grade={student.grade} />
-            <SocraticCard />
-          </div>
-        )}
+        <div className="grid gap-6 xl:grid-cols-[1.15fr_.85fr]">
+          {!asParent ? (
+            <div id="practice" className="scroll-mt-24">
+              <PracticeTask key={practice ? `${practice.tag}-${practice.topic}` : "all"} grade={student.grade} focus={practice} onClearFocus={() => setPractice(null)} />
+            </div>
+          ) : null}
+          <ErrorLedger
+            assignments={myAssignments}
+            readOnly={asParent}
+            onPractice={(topic, tag) => {
+              setPractice({ topic, tag });
+              requestAnimationFrame(() => document.getElementById("practice")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+            }}
+          />
+        </div>
+        {!asParent && <SocraticCard />}
       </div>
 
       <div className={cn("no-print", view !== "lessons" && "hidden")} role="tabpanel" aria-label="Уроци">

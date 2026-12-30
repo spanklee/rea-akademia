@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { ActiveIndicator } from "@/components/ui/TabPills";
+import { SketchAxes, SketchGeometry } from "@/components/ui/NotebookArt";
 import { Tilt } from "@/components/ui/Tilt";
 import { cn, formatDate } from "@/lib/format";
 import type { Lesson } from "@/types";
@@ -46,6 +47,11 @@ function Board({ lesson, children }: { lesson: Lesson; children: React.ReactNode
       <p aria-hidden className="pointer-events-none absolute left-[6%] top-[12%] max-w-[70%] font-serif text-[clamp(14px,2.4vw,22px)] italic text-white/35">
         {lesson.notes[0]}
       </p>
+      {/geometr|триъгъл|фигур/i.test(lesson.topic) ? (
+        <SketchGeometry className="pointer-events-none absolute bottom-[18%] right-[5%] w-[26%] text-white opacity-[0.14]" />
+      ) : (
+        <SketchAxes className="pointer-events-none absolute bottom-[18%] right-[5%] w-[28%] text-white opacity-[0.14]" />
+      )}
       {children}
     </div>
     </Tilt>
@@ -153,6 +159,13 @@ function ReplayStage({ lesson }: { lesson: Lesson }) {
   }
 
   const pct = (t / duration) * 100;
+  const chapters = lesson.chapters ?? [];
+  const current = chapters.reduce<number>((acc, c, i) => (t >= c.at ? i : acc), 0);
+  const chapterId = useId();
+
+  function jump(at: number) {
+    setT(Math.min(at, duration));
+  }
 
   return (
     <div>
@@ -178,6 +191,12 @@ function ReplayStage({ lesson }: { lesson: Lesson }) {
 
         {/* Контроли */}
         <div className="absolute inset-x-0 bottom-0 flex flex-col gap-2 p-3 sm:p-4">
+          {chapters.length > 0 && (
+            <p className="pointer-events-none truncate text-xs font-semibold text-white/80">
+              Глава {current + 1}/{chapters.length} · {chapters[current]?.title}
+            </p>
+          )}
+          <div className="relative">
           <input
             type="range"
             min={0}
@@ -190,6 +209,10 @@ function ReplayStage({ lesson }: { lesson: Lesson }) {
             className="h-1.5 w-full cursor-pointer accent-lime"
             style={{ background: `linear-gradient(90deg,var(--color-lime) ${pct}%,rgb(255 255 255/.25) ${pct}%)` }}
           />
+          {chapters.slice(1).map((c) => (
+            <span key={c.at} aria-hidden className="pointer-events-none absolute top-1/2 h-3 w-0.5 -translate-y-1/2 rounded bg-white/70" style={{ left: `${(c.at / duration) * 100}%` }} />
+          ))}
+          </div>
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -242,6 +265,33 @@ function ReplayStage({ lesson }: { lesson: Lesson }) {
           </div>
         </div>
       </Board>
+      {chapters.length > 0 && (
+        <nav aria-label="Глави на записа" className="mt-4">
+          <p className="mb-2 text-sm font-semibold text-ink">Ключови моменти</p>
+          <ol className="pattern-dots grid gap-1.5 rounded-2xl bg-paper p-2 ring-1 ring-ink/8 sm:grid-cols-2">
+            {chapters.map((c, i) => {
+              const on = i === current;
+              return (
+                <li key={c.at}>
+                  <button
+                    type="button"
+                    onClick={() => jump(c.at)}
+                    aria-current={on ? "step" : undefined}
+                    className={cn(
+                      "group relative flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm transition-colors focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-(--focus-ring)",
+                      on ? "text-violet-deep" : "text-ink hover:bg-card",
+                    )}
+                  >
+                    {on && <ActiveIndicator layoutId={chapterId} className="rounded-xl bg-card shadow-float-sm" />}
+                    <span className={cn("num relative shrink-0 rounded-full px-2 py-0.5 text-xs font-bold", on ? "bg-violet text-on-violet" : "bg-lilac text-ink-3 group-hover:text-ink")}>{clock(c.at)}</span>
+                    <span className="relative min-w-0 truncate font-semibold">{c.title}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        </nav>
+      )}
       <p className="mt-2 text-sm text-ink-3">
         Демо плейър: показва как ще изглежда записът. Реалният видеофайл ще се зарежда от защитен адрес, достъпен само за записаните в курса.
       </p>

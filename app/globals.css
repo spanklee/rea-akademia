@@ -37,6 +37,10 @@
   --color-lime: #b9d660;
   --color-on-lime: #20223f;
   --color-lime-press: #a9c84e;
+  /* Долен „кант“ на осезаемите бутони (tactile edge) */
+  --color-violet-edge: #2c2d6b;
+  --color-lime-edge: #7f9a2c;
+  --color-ok-edge: #1d5a37;
   --color-mint: #cbefd3;
   --color-sky: #d3f1f7;
 
@@ -48,9 +52,11 @@
 
   --color-danger: #b3344a;
   --color-ok: #2f7d4f;
+  --color-on-ok: #ffffff;
 
   /* Семантични състояния — единствено място за цветовете на статуси и срокове */
   --color-live: #d93a55; /* урок на живо */
+  --color-on-live: #ffffff;
   --color-live-soft: #fde8ec;
   --color-overdue: #c0394f; /* просрочено / грешка */
   --color-overdue-soft: #fbe9ec;
@@ -122,6 +128,7 @@
   --glow-a: rgb(195 191 242 / 0.35);
   --glow-b: rgb(203 239 211 / 0.45);
   --focus-ring: var(--color-violet);
+  --pattern-ink: rgb(83 84 163 / 0.09);
   color-scheme: light;
 }
 
@@ -143,6 +150,10 @@
   --color-violet: #8f8cf0;
   --color-violet-deep: #c7c5ff;
   --color-violet-press: #a9a6f6;
+  --color-violet-edge: #4b48b8;
+  --color-lime-edge: #6d8526;
+  --color-ok-edge: #2f7d4f;
+  --pattern-ink: rgb(199 197 255 / 0.07);
   --color-on-violet: #12142a;
   --color-on-violet-muted: #2b2d57;
   --color-night: #0b0c1c;
@@ -150,6 +161,7 @@
   --color-night-3: #2c2f55;
   --color-danger: #ff8a9c;
   --color-ok: #6fd09a;
+  --color-on-ok: #0d2a1a;
   --shadow-ambient: 0 1px 2px rgb(0 0 0 / 0.4);
   --shadow-key: 0 12px 30px -12px rgb(0 0 0 / 0.55), 0 30px 60px -30px rgb(0 0 0 / 0.6);
   --shadow-key-lift: 0 18px 40px -14px rgb(0 0 0 / 0.6), 0 44px 80px -30px rgb(0 0 0 / 0.65);
@@ -160,6 +172,7 @@
   --shadow-float: var(--shadow-highlight), 0 24px 48px -16px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(143 140 240 / 0.14);
   --shadow-float-sm: 0 4px 12px -4px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(143 140 240 / 0.2);
   --color-live: #ff7088;
+  --color-on-live: #2a0a12;
   --color-live-soft: #4a1d2a;
   --color-overdue: #ff8a9c;
   --color-overdue-soft: #4a1d26;
@@ -191,6 +204,10 @@
   --color-paper: #ffffff;
   --color-card: #ffffff;
   --color-ink: #000000;
+  --color-violet-edge: #000000;
+  --color-lime-edge: #000000;
+  --color-ok-edge: #000000;
+  --pattern-ink: rgb(0 0 0 / 0.08);
   --color-muted: #1a1a1a;
   --color-ink-3: #1a1a1a;
   --color-line: #000000;
@@ -304,17 +321,54 @@ time {
   .glass { background: var(--color-card); }
 }
 
+/* ——— Осезаеми бутони: плътен цвят + долен кант, натискане „потъва“ с 1px ——— */
+@utility btn-tactile {
+  --edge: var(--color-violet-edge);
+  box-shadow: 0 3px 0 var(--edge), 0 8px 18px -10px color-mix(in oklab, var(--edge) 70%, transparent);
+  transition: transform 0.12s var(--ease-out-soft), box-shadow 0.12s var(--ease-out-soft), background-color 0.2s, filter 0.2s;
+  &:hover {
+    filter: brightness(1.06) saturate(1.05);
+    box-shadow: 0 4px 0 var(--edge), 0 12px 22px -10px color-mix(in oklab, var(--edge) 75%, transparent);
+    transform: translateY(-1px);
+  }
+  &:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 var(--edge), 0 3px 8px -6px color-mix(in oklab, var(--edge) 70%, transparent);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &:hover { transform: none; }
+    &:active { transform: translateY(1px); }
+  }
+}
+
+/* ——— „Тетрадка на математик“: фини мрежи и точки за повърхности за четене ——— */
+@utility pattern-dots {
+  background-image: radial-gradient(var(--pattern-ink) 1px, transparent 1.2px);
+  background-size: 16px 16px;
+  background-position: 8px 8px;
+}
+@utility pattern-grid {
+  background-image:
+    linear-gradient(var(--pattern-ink) 1px, transparent 1px),
+    linear-gradient(90deg, var(--pattern-ink) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+@utility pattern-ruled {
+  background-image: linear-gradient(transparent 27px, var(--pattern-ink) 28px);
+  background-size: 100% 28px;
+}
+
 /* ——— Нива на повърхност ——— */
 @utility surface-flat {
-  background: var(--color-paper);
+  background-color: var(--color-paper);
   box-shadow: var(--shadow-flat);
 }
 @utility surface-raised {
-  background: var(--color-card);
+  background-color: var(--color-card);
   box-shadow: var(--shadow-raised);
 }
 @utility surface-float {
-  background: var(--color-card);
+  background-color: var(--color-card);
   box-shadow: var(--shadow-float);
 }
 
@@ -353,7 +407,7 @@ time {
 
 /* „Хартиена“ повърхност — за анотирани задачи и справки */
 .paper {
-  background: var(--color-card);
+  background-color: var(--color-card);
   box-shadow: var(--shadow-paper);
 }
 
@@ -403,6 +457,8 @@ textarea { font-size: 16px; }
   [data-print-bar],
   [role="progressbar"],
   .chip { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .btn-tactile { box-shadow: none !important; border: 1px solid #000; }
+  .pattern-dots, .pattern-grid, .pattern-ruled { background-image: none !important; }
   /* Tilt/паралакс никога не се печата наклонен */
   [style*="rotateX"] { transform: none !important; }
 }
